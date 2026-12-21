@@ -14,16 +14,23 @@
   spc tab ret bspc esc lsft rsft lctl rctl lalt ralt
 )
 
+(defvar
+  scroll-init 3
+  scroll-max 1200
+  scroll-accel 1.15
+  scroll-decel 0.93
+)
+
 (defalias
   d-mouse (tap-hold 250 250 d (layer-while-held dmouse))
   left  (movemouse-accel-left 10 350 1 13)
   down  (movemouse-accel-down 10 350 1 13)
   up    (movemouse-accel-up 10 350 1 13)
   right (movemouse-accel-right 10 350 1 13)
-  scroll-left  (mwheel-left 90 120)
-  scroll-down  (mwheel-down 90 120)
-  scroll-up    (mwheel-up 90 120)
-  scroll-right (mwheel-right 90 120)
+  scroll-left  (mwheel-accel-left  $scroll-init $scroll-max $scroll-accel $scroll-decel)
+  scroll-down  (mwheel-accel-down  $scroll-init $scroll-max $scroll-accel $scroll-decel)
+  scroll-up    (mwheel-accel-up    $scroll-init $scroll-max $scroll-accel $scroll-decel)
+  scroll-right (mwheel-accel-right $scroll-init $scroll-max $scroll-accel $scroll-decel)
 )
 
 (deflayer base

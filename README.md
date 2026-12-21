@@ -17,7 +17,7 @@ Other keyboard models still need testing.
 | Hold D for 250 ms | Temporarily enter mouse mode |
 | D + H/J/K/L | Move left / down / up / right |
 | D + V/B/N | Hold left / right / middle mouse button |
-| D + S + H/J/K/L | Scroll left / down / up / right |
+| D + S + H/J/K/L | Scroll left / down / up / right (accelerates while held) |
 | Hold D + F / G | Move faster (3.8×) / slower (0.5×) |
 
 When the service runs, mouse controls work only while D is held. Release D to
@@ -25,7 +25,10 @@ type normally, including in text fields. A quick D still types the letter;
 its 250 ms hold threshold avoids taking over fast D-led typing. The bar button
 enables or disables the service.
 The movement and scroll speeds approximate the original Karabiner behavior;
-Kanata uses different units.
+Kanata uses different units. Scrolling uses Kanata's inertial `mwheel-accel-*`
+curve so speed increases the longer a scroll key is held (tunable via the
+`scroll-init`, `scroll-max`, `scroll-accel`, and `scroll-decel` variables in
+`~/.config/kanata/mouse-keys.kbd`).
 
 ## Install
 

@@ -1,5 +1,5 @@
 ;; Generated device list is filled in by install.py.
-;; Hold D for classic controls or semicolon for right-handed controls.
+;; Hold D for classic controls, semicolon for the right hand or Caps for the left.
 (defcfg
   process-unmapped-keys no
   linux-dev-names-include (
@@ -9,7 +9,7 @@
 
 (defsrc
   rmet d m h j k l v b n s f g
-  ; ,
+  ; , . caps
   a c e i o p q r t u w x y z
   1 2 3 4 5 6 7 8 9 0
   spc tab ret bspc esc lsft rsft lctl rctl lalt ralt
@@ -26,6 +26,17 @@
   d-mouse (tap-hold 250 250 d (layer-while-held dmouse))
   ;; Keep punctuation literal during typing without changing D's timing.
   solo-key (tap-hold 0 180 ; (layer-while-held solo) (require-prior-idle 150))
+  left-key (tap-hold-keys 0 180 caps (layer-while-held solo-left)
+    (hold-on-press ret q))
+
+  ;; Latching changes the base layer. A normal hold stays temporary.
+  solo-off (layer-switch base)
+  solo-esc (switch ((base-layer base)) esc break () @solo-off break)
+  solo-toggle (switch ((base-layer solo)) @solo-off break
+                      () (layer-switch solo) break)
+  left-toggle (switch ((base-layer solo-left)) @solo-off break
+                      () (layer-switch solo-left) break)
+
   left  (movemouse-accel-left 10 350 1 13)
   down  (movemouse-accel-down 10 350 1 13)
   up    (movemouse-accel-up 10 350 1 13)
@@ -38,7 +49,7 @@
 
 (deflayer base
   _ @d-mouse _ _ _ _ _ _ _ _ _ _ _
-  @solo-key _
+  @solo-key _ _ @left-key
   _ _ _ _ _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _ _
@@ -49,20 +60,33 @@
   _ XX _ (fork @left @scroll-left (nop0)) (fork @down @scroll-down (nop0))
   (fork @up @scroll-up (nop0)) (fork @right @scroll-right (nop0)) mlft mrgt mmid
   nop0 (movemouse-speed 380) (movemouse-speed 50)
-  ; ,
+  ; , . caps
   _ _ _ _ _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _ _
 )
 
-;; Keep the scroll modifier inside the held layer, just like D + S.
+;; Use distinct no-op keys so a held scroll modifier cannot leak across layers.
 (deflayermap (solo)
   i (fork @up @scroll-up (nop1))
   j (fork @left @scroll-left (nop1))
   k (fork @down @scroll-down (nop1))
   l (fork @right @scroll-right (nop1))
-  spc mlft m mrgt n mmid
+  spc mlft n mlft m mmid , mrgt
   u @scroll-up o @scroll-down
   h (movemouse-speed 50)
-  , nop1
+  . nop1
+  ; XX ret @solo-toggle esc @solo-esc
   d d)
+
+(deflayermap (solo-left)
+  e (fork @up @scroll-up (nop2))
+  s (fork @left @scroll-left (nop2))
+  d (fork @down @scroll-down (nop2))
+  f (fork @right @scroll-right (nop2))
+  spc mlft v mlft c mmid x mrgt
+  w @scroll-up r @scroll-down
+  g (movemouse-speed 50)
+  z nop2
+  caps XX ret @left-toggle q @left-toggle esc @solo-esc
+  ; ;)

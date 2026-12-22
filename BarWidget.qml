@@ -275,35 +275,54 @@ BarWidget {
           }
         }
 
-        Row {
+        Column {
           width: parent.width
-          spacing: Style.space(8)
+          spacing: Style.space(3)
 
-          KeyTile {
-            width: Style.space(52)
-            keyLabel: ";"
-            actionLabel: strings.t("solo.hold")
-            highlighted: true
-          }
-
-          Column {
-            width: parent.width - Style.space(60)
-            spacing: Style.space(3)
-            Repeater {
-              model: ["solo.title", "solo.move", "solo.buttons", "solo.scroll"]
-              Text {
-                required property string modelData
-                width: parent.width
-                text: strings.t(modelData)
-                textFormat: Text.PlainText
-                wrapMode: Text.WordWrap
-                color: root.foreground
-                font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                font.pixelSize: Style.font.bodySmall
-                font.bold: modelData === "solo.title"
+          Repeater {
+            model: [
+              [strings.t("solo.title"), strings.t("solo.right"), strings.t("solo.left")],
+              [strings.t("solo.hold"), ";", "Caps"],
+              [strings.t("solo.move"), "I J K L", "E S D F"],
+              [strings.t("solo.primary"), "N / Space", "V / Space"],
+              [strings.t("solo.middle"), "M", "C"],
+              [strings.t("solo.secondary"), ",", "X"],
+              [strings.t("solo.scroll"), "U O", "W R"],
+              [strings.t("solo.wheel"), ".", "Z"],
+              [strings.t("solo.slow"), "H", "G"]
+            ]
+            Row {
+              id: shortcut
+              required property var modelData
+              required property int index
+              width: parent.width
+              Repeater {
+                model: shortcut.modelData
+                Text {
+                  required property string modelData
+                  required property int index
+                  width: shortcut.width * (index === 0 ? 0.42 : 0.29)
+                  text: modelData
+                  textFormat: Text.PlainText
+                  wrapMode: Text.WordWrap
+                  color: shortcut.index === 0 ? Commons.Color.accent : root.foreground
+                  font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                  font.pixelSize: Style.font.bodySmall
+                  font.bold: shortcut.index === 0
+                }
               }
             }
           }
+        }
+
+        Text {
+          width: parent.width
+          text: strings.t("solo.latch")
+          textFormat: Text.PlainText
+          wrapMode: Text.WordWrap
+          color: root.foreground
+          font.family: root.bar ? root.bar.fontFamily : Style.font.family
+          font.pixelSize: Style.font.bodySmall
         }
 
         Button {

@@ -12,21 +12,31 @@ Other keyboard models still need testing.
 
 ## Keys
 
-### Right hand
+### One-handed controls
 
-After a brief pause in typing (150 ms), hold the semicolon key for 180 ms.
-Keep your pinky there, steer with your middle three fingers and click with
-your thumb. Release semicolon to type again. A tap still types punctuation.
-The key names here use US QWERTY positions.
+Hold `;` with your right pinky or Caps Lock with your left for 180 ms.
+Release the key to type again. A quick tap sends the original key. Pause for
+150 ms after typing before holding `;` so punctuation stays easy to type.
+These shortcuts use US QWERTY positions.
 
-| While holding `;` | Action |
-| --- | --- |
-| I / J / K / L | Move up / left / down / right |
-| Space | Left click, or hold while steering to drag |
-| M / N | Right / middle click |
-| U / O | Scroll up / down |
-| Hold comma + I / J / K / L | Scroll in the corresponding direction |
-| Hold H | Half speed |
+**To keep the layer on**, hold the trigger for a beat, tap Enter and release
+both keys. For the left hand, you can also press **Caps Lock + Q** together.
+Press **Esc or Enter** to return to typing. The exit key is consumed. Repeating
+the activation shortcut also exits, as does Q alone in the left layer.
+
+| Action | Right hand | Left hand |
+| --- | --- | --- |
+| Hold | `;` | Caps Lock |
+| Move up / left / down / right | I J K L | E S D F |
+| Left click or drag | N or Space | V or Space |
+| Middle click | M | C |
+| Right click | `,` | X |
+| Scroll up / down | U / O | W / R |
+| Scroll with direction keys | Hold `.` | Hold Z |
+| Half speed | Hold H | Hold G |
+
+For a drag, hold Space with your thumb while steering. For four-way
+scrolling, hold the scroll modifier before pressing a direction.
 
 ### Classic
 
@@ -39,7 +49,7 @@ The key names here use US QWERTY positions.
 | Hold D + F / G | Move faster (3.8×) / slower (0.5×) |
 
 Release D to type normally. A quick D still types the letter.
-The bar button enables or disables both layouts.
+The bar button enables or disables all layouts.
 The movement and scroll speeds approximate the original Karabiner behavior;
 Kanata uses different units. Scrolling uses Kanata's inertial `mwheel-accel-*`
 curve so speed increases the longer a scroll key is held (tunable via the
@@ -89,6 +99,10 @@ graphical session. If you plug in a selected keyboard later, Kanata matches it
 by name.
 
 ## Upgrading an existing layout
+
+**Switching from 0.4:** On the right, N now left-clicks, M middle-clicks
+and comma right-clicks. Period replaces comma for four-way scrolling.
+Caps Lock is now a tap-or-hold key.
 
 Updating the widget updates the shortcut guide. The installed Kanata file
 stays in place to preserve local changes. From the updated plugin directory,

@@ -1,7 +1,14 @@
 {
-  "solo.hold": "hold",
-  "solo.title": "Right hand",
-  "solo.move": "J ←   K ↓   I ↑   L →     H slow",
-  "solo.buttons": "Space click or drag\nM right click · N middle click",
-  "solo.scroll": "U / O scroll up / down\nComma + I J K L scroll any way"
+  "solo.title": "ONE HAND",
+  "solo.right": "Right",
+  "solo.left": "Left",
+  "solo.hold": "Hold",
+  "solo.move": "Move ↑ ← ↓ →",
+  "solo.primary": "Click / drag",
+  "solo.middle": "Middle click",
+  "solo.secondary": "Right click",
+  "solo.scroll": "Scroll ↑ ↓",
+  "solo.wheel": "Scroll + move",
+  "solo.slow": "Half speed",
+  "solo.latch": "Hold either trigger and tap Enter to stay on. Caps + Q also works on the left. Esc or Enter returns to typing."
 }

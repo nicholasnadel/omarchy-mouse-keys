@@ -33,34 +33,76 @@ class MouseKeysTests(unittest.TestCase):
             with self.subTest(keys=keys):
                 self.assertIn("out:↓SColon\nout:↑SColon", self.simulate(keys))
 
-    def test_steering_and_scrolling(self):
-        for key, direction in zip("ijkl", ("Up", "Left", "Down", "Right")):
-            with self.subTest(key=key):
-                press = f"d:{key} t:60 u:{key}"
-                drag = self.simulate(f"d:; t:210 d:spc t:10 {press} u:spc u:;")
-                self.assertRegex(drag, rf"(?s)↓Left.*move {direction}.*↑Left")
-                scroll = self.simulate(f"d:; t:210 d:, {press} u:, u:;")
-                self.assertIn(f"scroll:{direction}", scroll)
-                self.assertNotIn("move ", scroll)
+    def test_tapping_caps_and_typing_a_semicolon_before_enter(self):
+        self.assertEqual(self.simulate("d:caps t:55 u:caps"),
+                         "out:↓CapsLock\nout:↑CapsLock")
+        output = self.simulate("d:; t:50 d:ret t:25 u:ret u:; t:200 d:j t:30 u:j")
+        for key in ("SColon", "Enter", "J"):
+            self.assertIn(f"out:↓{key}", output)
 
-    def test_buttons_and_direct_scroll(self):
-        events = self.simulate("d:; t:210 d:m t:30 u:m d:n t:30 u:n "
-                               "d:u t:80 u:u d:o t:80 u:o u:;")
-        for action in ("↓Right", "↑Right", "↓Mid", "↑Mid", "scroll:Up", "scroll:Down"):
-            self.assertIn(action, events)
+    def test_steering_and_scrolling(self):
+        for hold, keys, wheel in ((";", "ijkl", "."), ("caps", "esdf", "z")):
+            for key, direction in zip(keys, ("Up", "Left", "Down", "Right")):
+                with self.subTest(hold=hold, key=key):
+                    press = f"d:{key} t:60 u:{key}"
+                    drag = self.simulate(f"d:{hold} t:210 d:spc t:10 {press} u:spc u:{hold}")
+                    self.assertRegex(drag, rf"(?s)↓Left.*move {direction}.*↑Left")
+                    scroll = self.simulate(f"d:{hold} t:210 d:{wheel} {press} u:{wheel} u:{hold}")
+                    self.assertIn(f"scroll:{direction}", scroll)
+                    self.assertNotIn("move ", scroll)
+
+    def test_mirrored_buttons_held_and_latched(self):
+        for hold, buttons in ((";", "nm,"), ("caps", "vcx")):
+            for key, button in zip(buttons, ("Left", "Mid", "Right")):
+                for latched in (False, True):
+                    with self.subTest(hold=hold, key=key, latched=latched):
+                        start = f"d:{hold} t:210"
+                        if latched:
+                            start += f" d:ret t:40 u:ret u:{hold} t:300"
+                        end = "d:esc t:40 u:esc" if latched else f"u:{hold}"
+                        events = self.simulate(f"{start} d:{key} t:40 u:{key} {end}")
+                        self.assertEqual(events, f"out🖰:↓{button}\nout🖰:↑{button}")
+
+    def test_direct_scroll(self):
+        for hold, up, down in ((";", "u", "o"), ("caps", "w", "r")):
+            with self.subTest(hold=hold):
+                events = self.simulate(
+                    f"d:{hold} t:210 d:{up} t:80 u:{up} d:{down} t:80 u:{down} u:{hold}"
+                )
+                self.assertIn("scroll:Up", events)
+                self.assertIn("scroll:Down", events)
 
     def test_precision(self):
-        def distance(modifier):
-            events = self.simulate(f"d:; t:210 {modifier} d:i t:200 u:i u:h u:;")
+        def distance(hold, up, modifier):
+            start = f"d:{modifier}" if modifier else ""
+            end = f"u:{modifier}" if modifier else ""
+            events = self.simulate(f"d:{hold} t:210 {start} d:{up} t:200 u:{up} {end} u:{hold}")
             return sum(map(int, re.findall(r"move Up,(\d+)", events)))
 
-        slow = distance("d:h")
-        self.assertGreater(slow, 0)
-        self.assertLess(slow, distance(""))
+        for hold, up, slow in ((";", "i", "h"), ("caps", "e", "g")):
+            with self.subTest(hold=hold):
+                self.assertGreater(distance(hold, up, slow), 0)
+                self.assertLess(distance(hold, up, slow), distance(hold, up, None))
 
-    def test_releasing_semicolon_before_comma_returns_to_typing(self):
-        output = self.simulate("d:; t:210 d:, t:25 u:; t:20 d:j t:30 u:j u:,")
-        self.assertEqual(output, "out:↓J\nout:↑J")
+    def test_releasing_trigger_before_scroll_key_returns_to_typing(self):
+        for hold, wheel, key in ((";", ".", "j"), ("caps", "z", "f")):
+            with self.subTest(hold=hold):
+                events = self.simulate(
+                    f"d:{hold} t:210 d:{wheel} t:25 u:{hold} t:20 d:{key} t:30 u:{key} u:{wheel}"
+                )
+                self.assertEqual(events, f"out:↓{key.upper()}\nout:↑{key.upper()}")
+
+    def test_exit_latched_mode(self):
+        for hold, toggle, key in ((";", "ret", "j"), ("caps", "ret", "s"), ("caps", "q", "s")):
+            delay = 210 if hold == ";" else 30
+            chord = f"d:{hold} t:{delay} d:{toggle} t:40 u:{toggle} u:{hold}"
+            for exit_keys in ("d:esc t:30 u:esc", "d:ret t:30 u:ret", chord):
+                with self.subTest(chord=chord, exit_keys=exit_keys):
+                    press = f"d:{key} t:40 u:{key}"
+                    events = self.simulate(f"{chord} t:300 {press} {exit_keys} t:40 {press}")
+                    self.assertIn("move Left", events)
+                    keyboard = [line for line in events.splitlines() if line.startswith("out:")]
+                    self.assertEqual(keyboard, [f"out:↓{key.upper()}", f"out:↑{key.upper()}"])
 
     def test_classic_layout(self):
         self.assertIn("move Left", self.simulate("d:d t:300 d:h t:40 u:h u:d"))

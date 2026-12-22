@@ -2,6 +2,7 @@ import QtQuick
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 BarWidget {
@@ -14,7 +15,7 @@ BarWidget {
   property bool serviceActive: false
   property bool actionBusy: false
   property string actionError: ""
-  readonly property color foreground: bar ? bar.barForeground : Color.foreground
+  readonly property color foreground: bar ? bar.foreground : Commons.Color.foreground
 
   implicitWidth: button.implicitWidth
   implicitHeight: button.implicitHeight
@@ -51,6 +52,7 @@ BarWidget {
   onOpenedChanged: if (opened) refreshStatus()
   Component.onCompleted: refreshStatus()
 
+  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
   PanelController { id: panelController }
 
   Timer {
@@ -86,7 +88,7 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     text: "MK"
-    foreground: root.serviceActive ? Color.accent : root.foreground
+    foreground: root.serviceActive ? Commons.Color.accent : root.foreground
     tooltipText: root.serviceLoaded
       ? (root.serviceActive ? "Mouse keys enabled" : "Mouse keys disabled")
       : "Mouse keys setup needed"
@@ -101,10 +103,10 @@ BarWidget {
 
     height: Style.space(44)
     radius: Style.space(5)
-    color: highlighted ? Qt.alpha(Color.accent, 0.12)
+    color: highlighted ? Qt.alpha(Commons.Color.accent, 0.12)
                        : Qt.alpha(root.foreground, 0.04)
     border.width: 1
-    border.color: highlighted ? Color.accent
+    border.color: highlighted ? Commons.Color.accent
                               : Qt.alpha(root.foreground, 0.22)
 
     Column {
@@ -115,7 +117,7 @@ BarWidget {
         anchors.horizontalCenter: parent.horizontalCenter
         text: tile.keyLabel
         textFormat: Text.PlainText
-        color: tile.highlighted ? Color.accent : root.foreground
+        color: tile.highlighted ? Commons.Color.accent : root.foreground
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.body
         font.bold: true
@@ -125,7 +127,7 @@ BarWidget {
         anchors.horizontalCenter: parent.horizontalCenter
         text: tile.actionLabel
         textFormat: Text.PlainText
-        color: Color.muted
+        color: Qt.alpha(root.foreground, 0.82)
         font.family: root.bar ? root.bar.fontFamily : Style.font.family
         font.pixelSize: Style.font.caption
       }
@@ -169,7 +171,7 @@ BarWidget {
             ? (root.serviceActive ? "Enabled" : "Disabled")
             : "Setup needed"
           textFormat: Text.PlainText
-          color: root.serviceActive ? Color.accent : Color.muted
+          color: root.serviceActive ? Commons.Color.accent : Commons.Color.muted
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.body
         }
@@ -214,7 +216,7 @@ BarWidget {
             Text {
               text: "MOVE"
               textFormat: Text.PlainText
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: root.bar ? root.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: true
@@ -232,7 +234,7 @@ BarWidget {
             Text {
               text: "CLICK"
               textFormat: Text.PlainText
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: root.bar ? root.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: true
@@ -249,7 +251,7 @@ BarWidget {
             Text {
               text: "ADJUST"
               textFormat: Text.PlainText
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: root.bar ? root.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.caption
               font.bold: true
@@ -266,9 +268,40 @@ BarWidget {
             Text {
               text: "hold s with h/j/k/l to scroll"
               textFormat: Text.PlainText
-              color: Color.muted
+              color: Commons.Color.muted
               font.family: root.bar ? root.bar.fontFamily : Style.font.family
               font.pixelSize: Style.font.caption
+            }
+          }
+        }
+
+        Row {
+          width: parent.width
+          spacing: Style.space(8)
+
+          KeyTile {
+            width: Style.space(52)
+            keyLabel: ";"
+            actionLabel: strings.t("solo.hold")
+            highlighted: true
+          }
+
+          Column {
+            width: parent.width - Style.space(60)
+            spacing: Style.space(3)
+            Repeater {
+              model: ["solo.title", "solo.move", "solo.buttons", "solo.scroll"]
+              Text {
+                required property string modelData
+                width: parent.width
+                text: strings.t(modelData)
+                textFormat: Text.PlainText
+                wrapMode: Text.WordWrap
+                color: root.foreground
+                font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                font.pixelSize: Style.font.bodySmall
+                font.bold: modelData === "solo.title"
+              }
             }
           }
         }
@@ -292,7 +325,7 @@ BarWidget {
           text: root.actionError
           textFormat: Text.PlainText
           wrapMode: Text.WordWrap
-          color: Color.muted
+          color: Commons.Color.muted
           font.family: root.bar ? root.bar.fontFamily : Style.font.family
           font.pixelSize: Style.font.bodySmall
         }

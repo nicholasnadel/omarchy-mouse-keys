@@ -1,5 +1,5 @@
 ;; Generated device list is filled in by install.py.
-;; Hold D briefly for pointer actions; release it to type normally.
+;; Hold D for classic controls or semicolon for right-handed controls.
 (defcfg
   process-unmapped-keys no
   linux-dev-names-include (
@@ -9,6 +9,7 @@
 
 (defsrc
   rmet d m h j k l v b n s f g
+  ; ,
   a c e i o p q r t u w x y z
   1 2 3 4 5 6 7 8 9 0
   spc tab ret bspc esc lsft rsft lctl rctl lalt ralt
@@ -23,6 +24,8 @@
 
 (defalias
   d-mouse (tap-hold 250 250 d (layer-while-held dmouse))
+  ;; Keep punctuation literal during typing without changing D's timing.
+  solo-key (tap-hold 0 180 ; (layer-while-held solo) (require-prior-idle 150))
   left  (movemouse-accel-left 10 350 1 13)
   down  (movemouse-accel-down 10 350 1 13)
   up    (movemouse-accel-up 10 350 1 13)
@@ -35,6 +38,7 @@
 
 (deflayer base
   _ @d-mouse _ _ _ _ _ _ _ _ _ _ _
+  @solo-key _
   _ _ _ _ _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _ _
@@ -45,7 +49,20 @@
   _ XX _ (fork @left @scroll-left (nop0)) (fork @down @scroll-down (nop0))
   (fork @up @scroll-up (nop0)) (fork @right @scroll-right (nop0)) mlft mrgt mmid
   nop0 (movemouse-speed 380) (movemouse-speed 50)
+  ; ,
   _ _ _ _ _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _
   _ _ _ _ _ _ _ _ _ _ _
 )
+
+;; Keep the scroll modifier inside the held layer, just like D + S.
+(deflayermap (solo)
+  i (fork @up @scroll-up (nop1))
+  j (fork @left @scroll-left (nop1))
+  k (fork @down @scroll-down (nop1))
+  l (fork @right @scroll-right (nop1))
+  spc mlft m mrgt n mmid
+  u @scroll-up o @scroll-down
+  h (movemouse-speed 50)
+  , nop1
+  d d)

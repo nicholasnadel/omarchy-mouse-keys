@@ -12,6 +12,24 @@ Other keyboard models still need testing.
 
 ## Keys
 
+### Right hand
+
+After a brief pause in typing (150 ms), hold the semicolon key for 180 ms.
+Keep your pinky there, steer with your middle three fingers and click with
+your thumb. Release semicolon to type again. A tap still types punctuation.
+The key names here use US QWERTY positions.
+
+| While holding `;` | Action |
+| --- | --- |
+| I / J / K / L | Move up / left / down / right |
+| Space | Left click, or hold while steering to drag |
+| M / N | Right / middle click |
+| U / O | Scroll up / down |
+| Hold comma + I / J / K / L | Scroll in the corresponding direction |
+| Hold H | Half speed |
+
+### Classic
+
 | Keys | Action |
 | --- | --- |
 | Hold D for 250 ms | Temporarily enter mouse mode |
@@ -20,10 +38,8 @@ Other keyboard models still need testing.
 | D + S + H/J/K/L | Scroll left / down / up / right (accelerates while held) |
 | Hold D + F / G | Move faster (3.8×) / slower (0.5×) |
 
-When the service runs, mouse controls work only while D is held. Release D to
-type normally, including in text fields. A quick D still types the letter;
-its 250 ms hold threshold avoids taking over fast D-led typing. The bar button
-enables or disables the service.
+Release D to type normally. A quick D still types the letter.
+The bar button enables or disables both layouts.
 The movement and scroll speeds approximate the original Karabiner behavior;
 Kanata uses different units. Scrolling uses Kanata's inertial `mwheel-accel-*`
 curve so speed increases the longer a scroll key is held (tunable via the
@@ -72,6 +88,22 @@ authentication prompt is expected for the rule. The service starts with the
 graphical session. If you plug in a selected keyboard later, Kanata matches it
 by name.
 
+## Upgrading an existing layout
+
+Updating the widget updates the shortcut guide. The installed Kanata file
+stays in place to preserve local changes. From the updated plugin directory,
+preview the new layout with your original device flags and compare the files.
+
+```sh
+preview=$(mktemp -d)
+python3 install.py --device "Apple SPI Keyboard" --preview "$preview"
+diff -u ~/.config/kanata/mouse-keys.kbd "$preview/mouse-keys.kbd"
+```
+
+Back up your installed configuration, merge the changes you want, then
+run the Kanata check below before restarting the user service with
+`systemctl --user restart kanata-mouse-keys.service`.
+
 ## Check
 
 ```sh
@@ -109,6 +141,12 @@ omarchy plugin remove io.github.nicholasnadel.mouse-keys
 
 Removing the widget alone leaves the Kanata service and keyboard permissions
 in place. Stop the service first if you no longer want the keyboard mapping.
+
+## Tests
+
+Run `python3 -m unittest discover -s tests`. For the keyboard simulations,
+put Kanata 1.12.0's `kanata_simulated_input` on PATH before running the tests.
+The tests use a temporary configuration and send no input to your desktop.
 
 ## Scope
 

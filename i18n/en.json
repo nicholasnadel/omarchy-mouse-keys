@@ -1,0 +1,7 @@
+{
+  "solo.hold": "hold",
+  "solo.title": "Right hand",
+  "solo.move": "J ←   K ↓   I ↑   L →     H slow",
+  "solo.buttons": "Space click or drag\nM right click · N middle click",
+  "solo.scroll": "U / O scroll up / down\nComma + I J K L scroll any way"
+}

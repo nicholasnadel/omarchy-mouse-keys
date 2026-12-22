@@ -2,10 +2,10 @@
   "schemaVersion": 1,
   "id": "io.github.nicholasnadel.mouse-keys",
   "name": "Mouse Keys",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "author": "Nick",
   "license": "MIT",
-  "description": "Keyboard mouse controls and optional circular trackpad scrolling. Both helpers require explicit setup.",
+  "description": "Keyboard mouse controls and experimental ThumbPoint gestures. Both helpers require explicit setup.",
   "kinds": ["bar-widget"],
   "entryPoints": {
     "barWidget": "BarWidget.qml"

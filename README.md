@@ -12,23 +12,42 @@ Other keyboard models still need testing.
 
 ## Trackpad
 
-Open **MK → Trackpad** to enable circular scrolling and adjust the number of
-steps per turn. This optional helper works independently of Kanata. It starts
-off. Installing the widget alone grants no access to your touchpad.
+Open **MK → Trackpad** to start ThumbPoint. This branch adds three modes to
+the [standalone circular scrolling option on main](https://github.com/nicholasnadel/omarchy-mouse-keys#trackpad).
+The helper starts off and works independently of Kanata. Installing the widget
+alone grants no access to your touchpad.
 
-Start a one-finger circle about 1 cm below the top center of the pad. Turn
-clockwise to scroll down or counterclockwise to scroll up. Lift to stop.
-Only touches starting in the upper middle 48 × 19 mm qualify. While deciding
-whether you are drawing a circle, the helper briefly suppresses pointer
-motion in this area. A straight stroke hands control back to the pad after
-14 mm of travel or 650 ms. A second finger cancels the gesture. Native taps
-and two-finger scrolling stay with libinput.
+Start about 1 cm below the top center. Nudge a few millimeters and hold.
+A larger nudge moves faster. Return to your starting point or lift to stop.
+Touches starting outside the activation area retain normal trackpad behavior.
+
+| Mode | Gesture |
+| --- | --- |
+| **Two fingers** (default) | One finger points. Add a second, then nudge the pair to scroll the page. Lift either finger to recenter and resume pointing. |
+| **Strip** | Nudge up or down from the very top edge to scroll. A vertical nudge in the center also scrolls. Start slightly to the side and below the edge to point. |
+| **Classic** | One finger points. Two fingers use the normal trackpad gesture. |
+
+**Circular scrolling** works in all three modes. Begin a small circle right
+away, about 1 cm across. Turn clockwise to scroll down or counterclockwise
+to scroll up. Lift to stop. The default is eight steps per turn. Adjust
+pointer speed, scroll speed and circle speed independently. Changes take
+effect on the next touch. Reset restores the speeds and enables circles
+without changing your mode.
+
+The main activation area measures 48 × 19 mm at the top center. Two fingers
+and Strip extend it to 23 mm deep in the middle 24 mm. Strip also covers
+the top 6 mm across the middle 84 mm. Within the activation area ThumbPoint
+temporarily suppresses pointer motion and, in Two fingers mode, native
+scrolling. Libinput handles taps. The scroll helper uses the
+[Wayland virtual pointer protocol](https://github.com/swaywm/wlr-protocols/blob/master/unstable/wlr-virtual-pointer-unstable-v1.xml)
+for continuous page scrolling and falls back to wheel events when unavailable.
 
 ### Optional setup
 
 Requires Omarchy with Hyprland's Lua API, a single identifiable multitouch
 pad with millimeter resolution, GCC, pkg-config, libevdev, Python 3, systemd
-and write access to `/dev/uinput`. From the plugin directory run
+Wayland client libraries, `wayland-scanner` and write access to `/dev/uinput`.
+From the experimental plugin directory run
 
 ```sh
 python3 thumbpoint/install.py --list
@@ -45,7 +64,7 @@ leaves that permission in place. Never grant access to the entire input group.
 The helper reads touch events locally without grabbing the device or saving
 touch history. It uses a transient user service, a virtual mouse and temporary
 Hyprland device overrides. A key event cancels a gesture without inspecting
-the key. Start again after signing in. Speed settings persist in
+the key. Start again after signing in. Mode selection lasts for the session. Speeds and the circle switch persist in
 `~/.local/state/thumbpoint/settings`. Tested on an ELAN 04F3:3315 touchpad.
 Device names, edge behavior and palm detection can vary.
 
@@ -103,14 +122,17 @@ curve so speed increases the longer a scroll key is held (tunable via the
 
 ## Install
 
-Install and enable the Omarchy widget:
+For a fresh install of this experimental branch, clone it into the user plugin directory and enable it.
 
 ```sh
-omarchy plugin add https://github.com/nicholasnadel/omarchy-mouse-keys.git --enable
+git clone --branch experimental/thumbpoint https://github.com/nicholasnadel/omarchy-mouse-keys.git \
+  ~/.config/omarchy/plugins/io.github.nicholasnadel.mouse-keys
+omarchy-shell shell rescanPlugins
+omarchy plugin enable io.github.nicholasnadel.mouse-keys --section right
 ```
 
-The widget initially says **Setup needed**. Run its setup command from the
-installed plugin folder, or use the same commands from a local clone:
+For trackpad gestures, follow [Optional setup](#optional-setup) above.
+For keyboard controls, run the separate Kanata setup from the plugin folder.
 
 ```sh
 cd ~/.config/omarchy/plugins/io.github.nicholasnadel.mouse-keys

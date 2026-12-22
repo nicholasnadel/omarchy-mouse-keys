@@ -12,7 +12,7 @@ BarWidget {
 
   readonly property bool opened: panelController.open
   property bool popoutSwitchClosing: false
-  property bool showPad: false
+  property bool showPad: true
   property int cursorRow: 0
   property bool serviceLoaded: false
   property bool serviceActive: false

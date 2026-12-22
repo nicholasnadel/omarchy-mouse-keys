@@ -1,38 +1,191 @@
+// Positions are in mm from the top left, time in seconds (CLOCK_BOOTTIME).
 #pragma once
 #include <math.h>
+#include <stdbool.h>
 #include "settings.h"
 
-enum mode { IDLE, DECIDING, DIAL, IGNORE };
+enum mode { IDLE, DECIDING, POINT, DIAL, STRIP, PAGE, IGNORE };
 struct zone {
     enum mode mode;
-    int id;
-    double sx,sy, dx,dy, arc, travel;
-    double start;
+    int id, second_id, scroll_direction;
+    double x0,y0, x,y, sx,sy, dx,dy, arc, travel;
+    double start, moved, pushed;
+    double rx, ry;
+    bool strip_enabled, center, fingers;
 };
-struct movement { int wheel; };
+struct movement { int x,y,wheel,wheel_x; double scroll,scroll_x; };
 
 static bool candidate(double x, double y, double width) {
     return fabs(x-width/2) <= 24 && y >= 0 && y <= 19;
 }
 
+static bool strip_start(double x, double y, double width) {
+    // The outer part of the strip still selects relative scrolling at touchdown.
+    return fabs(x-width/2) <= 42 && y >= 0 && y <= 6;
+}
+
+// Like a spring-loaded wheel. Make the first step discrete, then repeat
+// while held. A small neutral band keeps a resting finger quiet.
+static int strip_wheel(struct zone *z, double dy, double dt) {
+    double offset=fabs(dy);
+    int direction=dy>0 ? -1 : 1;
+    if (offset<.8 || direction!=z->scroll_direction) {
+        z->scroll_direction=0;
+        z->ry=0;
+    }
+    if (!z->scroll_direction) {
+        if (offset<1.4) return 0;
+        z->scroll_direction=direction;
+        return direction;
+    }
+    double rate=tuning.scroll*fmin(13,1.8+1.9*(offset-.8));
+    z->ry+=rate*fmin(dt,.024);
+    if (z->ry<1) return 0;
+    z->ry-=1;
+    return direction;
+}
+
+static int take(double *acc, double amount) {
+    *acc += amount;
+    int whole = (int)*acc;
+    *acc -= whole;
+    return whole;
+}
+
 #include "circle.h"
 
-// Select a circle only from a fresh single touch. A straight stroke or a
-// second finger hands the entire remaining contact back to libinput.
-static struct movement advance(struct zone *z, int n, int id, double x, double y,
+// Only accept approaches that begin near the top. A circle, a second
+// finger or a swipe from the main pad must never start edge scrolling.
+static struct movement advance(struct zone *z, int count, int id, double x, double y,
+                               double width, bool reject, double t, double dt) {
+    struct movement out={0};
+    if (!count) { *z=(struct zone){.strip_enabled=z->strip_enabled}; return out; }
+    if (count!=1 || reject || z->mode==IGNORE ||
+        (z->mode!=IDLE && z->id!=id)) {
+        z->mode=IGNORE;
+        return out;
+    }
+    if (z->mode==IDLE) {
+        enum mode start=candidate(x,y,width)?DECIDING:IGNORE;
+        bool center=z->strip_enabled && fabs(x-width/2)<=12 && y<=23;
+        if (center) start=y<=7.5 ? STRIP : DECIDING;
+        else if (z->strip_enabled && strip_start(x,y,width)) start=STRIP;
+        *z=(struct zone){ .mode=start, .id=id, .strip_enabled=z->strip_enabled, .center=center,
+            .x0=x,.y0=y,.x=x,.y=y,.sx=x,.sy=y,.start=t,.moved=t };
+        return out;
+    }
+    if (hypot(x-z->x,y-z->y)>.45) {
+        z->x=x; z->y=y; z->moved=t;
+    }
+    double dx=x-z->x0, dy=y-z->y0, r=hypot(dx,dy);
+    if (r>(z->center?24:20) || dt>.3 ||
+        (!z->fingers && ((z->mode!=STRIP && t-z->moved>6) || t-z->start>45))) {
+        z->mode=IGNORE;
+        return out;
+    }
+    // Decide from the first stroke. Do not steal vertical motion once
+    // pointing or circular scrolling has been selected for this contact.
+    if (z->mode==DECIDING) {
+        if (tuning.circles) out.wheel=turn(z,x,y);
+        if (z->mode==DIAL) return out;
+        bool vertical=z->center && fabs(dy)>=1.4 && fabs(dx)<=fmax(1.25,fabs(dy)*.65);
+        if (vertical) {
+            // Wait for a pause so the beginning of a circle stays quiet.
+            if (t-z->moved<.095 && t-z->start<.75) return out;
+            z->mode=STRIP;
+        } else {
+            if (r<1.6) { z->pushed=0; return out; }
+            if (!z->pushed) z->pushed=t;
+            if (t-z->moved<.085 && t-z->pushed<.42) return out;
+            z->mode=POINT;
+        }
+    } else if (z->mode==DIAL) {
+        if (tuning.circles) out.wheel=turn(z,x,y);
+        return out;
+    }
+    if (z->mode==STRIP) {
+        out.wheel=strip_wheel(z,dy,dt);
+        if (z->scroll_direction)
+            out.scroll=-z->scroll_direction*tuning.scroll*fmin(320,75+30*fabs(dy))*fmin(dt,.024);
+        return out;
+    }
+    if (r<=1.1) { z->rx=z->ry=0; return out; }
+    double a=fmin(1,(r-1.1)/6);
+    double distance=tuning.pointer*1000*a*(.065+.935*a*a)*fmin(dt,.016);
+    out.x=take(&z->rx, distance*dx/r);
+    out.y=take(&z->ry, distance*dy/r);
+    return out;
+}
+
+struct touch { int id; double x, y; };
+
+static bool in_zone(struct touch p, double width) {
+    return candidate(p.x,p.y,width) || (fabs(p.x-width/2)<=12 && p.y>=0 && p.y<=23);
+}
+
+// Scroll using the displacement of the pair's midpoint. A small tilt during
+// a vertical stroke shouldn't pan the page. Farther nudges travel faster.
+static double page_speed(double offset, double other) {
+    double distance=fabs(offset);
+    if (distance<=1.35 || distance<fabs(other)*.45) return 0;
+    double a=fmin(1,(distance-1.35)/6);
+    return copysign(38 + 450*a*(.55+.45*a),offset);
+}
+
+static inline struct movement fingers(struct zone *z, int n, const struct touch p[2],
                                double width, bool reject, double t, double dt) {
     struct movement out={0};
     if (!n) { *z=(struct zone){0}; return out; }
-    if (reject || n!=1 || z->mode==IGNORE ||
-        (z->mode!=IDLE && (dt>.3 || z->id!=id))) {
+    if (reject || n>2 || z->mode==IGNORE || (z->mode!=IDLE && dt>.3)) {
         z->mode=IGNORE;
-    } else if (z->mode==IDLE) {
-        *z=(struct zone){.mode=candidate(x,y,width)?DECIDING:IGNORE,
-                         .id=id,.sx=x,.sy=y,.start=t};
-    } else {
-        out.wheel=turn(z,x,y);
-        if (z->mode==DECIDING && (z->travel>14 || t-z->start>.65))
-            z->mode=IGNORE;
+        return out;
     }
+    bool first=z->mode==IDLE;
+    if (first && !in_zone(p[0],width) && !(n==2 && in_zone(p[1],width))) {
+        z->mode=IGNORE;
+        return out;
+    }
+
+    // Require continuity of at least one tracking ID across a count change.
+    // The remaining finger may be in either slot, and only the first touch
+    // of the sequence has to be in the activation zone.
+    bool was_pair=z->mode==PAGE;
+    if (n==1) {
+        if (!first && p[0].id!=z->id && !(was_pair && p[0].id==z->second_id)) {
+            z->mode=IGNORE;
+            return out;
+        }
+        if (first || was_pair) {
+            *z=(struct zone){.mode=DECIDING,.id=p[0].id,.fingers=true,
+                .x0=p[0].x,.x=p[0].x,.sx=p[0].x,
+                .y0=p[0].y,.y=p[0].y,.sy=p[0].y,.start=t,.moved=t};
+            return out;
+        }
+        return advance(z,1,p[0].id,p[0].x,p[0].y,width,false,t,dt);
+    }
+    if (!first && (p[0].id!=z->id && p[1].id!=z->id)) {
+        z->mode=IGNORE;
+        return out;
+    }
+    double x=(p[0].x+p[1].x)*.5, y=(p[0].y+p[1].y)*.5;
+    if (!was_pair) {
+        *z=(struct zone){.mode=PAGE,.fingers=true,.id=p[0].id,.second_id=p[1].id,
+                         .x0=x,.y0=y,.start=t};
+        return out;
+    }
+    if ((p[0].id!=z->second_id && p[1].id!=z->second_id) ||
+        hypot(x-z->x0,y-z->y0)>24) {
+        z->mode=IGNORE;
+        return out;
+    }
+    double dx=x-z->x0,dy=y-z->y0;
+    double vx=page_speed(dx,dy),vy=page_speed(dy,dx);
+    out.scroll=tuning.scroll*vy*fmin(dt,.024);
+    out.scroll_x=tuning.scroll*vx*fmin(dt,.024);
+    // Conventional wheel fallback when the compositor has no virtual pointer.
+    if (!vx) z->rx=0;
+    if (!vy) z->ry=0;
+    out.wheel=take(&z->ry,-out.scroll/42);
+    out.wheel_x=take(&z->rx,out.scroll_x/42);
     return out;
 }

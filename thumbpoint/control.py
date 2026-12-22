@@ -15,7 +15,29 @@ SETTINGS = Path.home() / ".local/state/thumbpoint/settings"
 UNIT = "thumbpoint-zone.service"
 BY_PATH = Path("/dev/input/by-path")
 DEFAULTS = (1, 8, 100, 100)
-MODES = ("circles",)
+MODES = ("two-finger", "strip-on", "strip-off")
+
+
+def get_mode(runtime):
+    if (runtime / "thumbpoint-zone-fingers").exists():
+        return "two-finger"
+    if (runtime / "thumbpoint-zone-strip").exists():
+        return "strip-on"
+    if (runtime / "thumbpoint-zone-classic").exists():
+        return "strip-off"
+    return "two-finger"
+
+
+def select_mode(runtime, mode):
+    markers = dict(zip(MODES, ("fingers", "strip", "classic")))
+    if mode not in markers:
+        raise ValueError("Unknown mode")
+    for name, suffix in markers.items():
+        path = runtime / ("thumbpoint-zone-" + suffix)
+        if name == mode:
+            path.touch(mode=0o600)
+        else:
+            path.unlink(missing_ok=True)
 
 
 def require_session():
@@ -126,12 +148,15 @@ def main(args):
     elif cmd == "off":
         if active():
             subprocess.run(["systemctl", "--user", "stop", UNIT], check=True)
-    elif cmd == "on":
+    elif cmd == "mode" and len(args) == 2:
+        select_mode(runtime, args[1])
+    elif cmd in MODES or cmd == "on":
+        select_mode(runtime, cmd if cmd in MODES else get_mode(runtime))
         start()
     elif cmd == "settings":
         save(args[1:])
     elif cmd in ("status", "panel"):
-        print(json.dumps(dict(active=active(), mode=MODES[0], settings=settings())))
+        print(json.dumps(dict(active=active(), mode=get_mode(runtime), settings=settings())))
     else:
         raise ValueError("Unknown command")
 

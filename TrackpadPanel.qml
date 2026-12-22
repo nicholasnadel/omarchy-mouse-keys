@@ -14,10 +14,12 @@ Column {
   property bool loaded: false
   property bool running: false
   property bool failed: false
+  property string mode: "two-finger"
+  readonly property var modes: ["two-finger", "strip-on", "strip-off"]
   property var tuning: [1, 8, 100, 100]
   readonly property string launcher: Quickshell.env("HOME") + "/.local/bin/thumbpoint-zone"
   readonly property color ink: bar ? bar.foreground : Commons.Color.foreground
-  readonly property int lastRow: installed ? 3 : 1
+  readonly property int lastRow: installed ? 7 : 1
   spacing: Style.space(12)
 
   Translations { id: trPad; directory: Qt.resolvedUrl("i18n") }
@@ -41,10 +43,18 @@ Column {
     if (cursor === 1) {
       if (installed) toggle.toggled()
       else setup.clicked()
-    } else if (installed && cursor === 3) reset.clicked()
+    } else if (installed && cursor === 5) circles.toggled()
+    else if (installed && cursor === 7) reset.clicked()
   }
   function adjust(dx) {
-    if (installed && cursor === 2) rate.adjust(dx)
+    if (!installed) return
+    if (cursor === 2) setMode(modes[modes.indexOf(mode) + dx])
+    else if (cursor === 3) pointerSpeed.adjust(dx)
+    else if (cursor === 4) scrollSpeed.adjust(dx)
+    else if (cursor === 6) rate.adjust(dx)
+  }
+  function setMode(value) {
+    if (modes.indexOf(value) >= 0 && mode !== value) run(["mode", value])
   }
 
   onOpenedChanged: refresh()
@@ -72,9 +82,10 @@ Column {
       pad.loaded = true
       try {
         var response = JSON.parse(output.text)
-        if (code !== 0 || !Array.isArray(response.settings) || response.settings.length !== 4
+        if (code !== 0 || pad.modes.indexOf(response.mode) < 0 || !Array.isArray(response.settings) || response.settings.length !== 4
             || !response.settings.every(Number.isInteger) || typeof response.active !== "boolean")
           throw new Error()
+        pad.mode = response.mode
         pad.running = response.active
         pad.tuning = response.settings
         pad.installed = true
@@ -110,7 +121,9 @@ Column {
     property string format: trPad.t("pad.steps")
     width: parent.width
     spacing: Style.space(3)
+    opacity: enabled ? 1 : 0.5
     function adjust(dx) {
+      if (!enabled) return
       pad.change(index, Math.max(low, Math.min(high, pad.tuning[index] + dx * increment)))
     }
     Row {
@@ -162,6 +175,16 @@ Column {
       onToggled: pad.run([pad.running ? "off" : "on"])
     }
   }
+  ButtonGroup {
+    visible: pad.installed
+    options: [{ value: "two-finger", label: trPad.t("pad.pair") },
+              { value: "strip-on", label: trPad.t("pad.strip") },
+              { value: "strip-off", label: trPad.t("pad.classic") }]
+    fontSize: Style.font.bodySmall
+    value: pad.mode
+    cursorIndex: pad.cursor === 2 ? pad.modes.indexOf(pad.mode) : -1
+    onChanged: function(value) { pad.setMode(value) }
+  }
   Row {
     width: parent.width
     spacing: Style.space(14)
@@ -182,7 +205,7 @@ Column {
         radius: Style.space(3)
         Label {
           anchors.centerIn: parent
-          text: "↻"
+          text: pad.mode === "strip-on" ? "↕" : "✥"
           font.pixelSize: Style.font.subtitle
           color: Commons.Color.accent
         }
@@ -191,14 +214,58 @@ Column {
     Label {
       width: parent.width - Style.space(114)
       anchors.verticalCenter: parent.verticalCenter
-      text: trPad.t("pad.hint")
+      text: pad.mode === "strip-on" ? trPad.t("pad.stripHint")
+            : pad.mode === "strip-off" ? trPad.t("pad.classicHint") : trPad.t("pad.hint")
     }
   }
 
+  component Speed: Scale {
+    visible: pad.installed
+    low: 25
+    high: 200
+    increment: 5
+    format: "%1%"
+  }
+  Speed {
+    id: pointerSpeed
+    row: 3
+    index: 2
+    title: trPad.t("pad.pointer")
+  }
+  Speed {
+    id: scrollSpeed
+    row: 4
+    index: 3
+    enabled: pad.mode !== "strip-off"
+    title: trPad.t("pad.scroll")
+  }
+  PanelSeparator { visible: pad.installed; foreground: pad.ink }
+  Row {
+    visible: pad.installed
+    width: parent.width
+    Label {
+      width: parent.width - circles.width
+      anchors.verticalCenter: parent.verticalCenter
+      font.bold: true
+      text: trPad.t("pad.circles")
+    }
+    ToggleSwitch {
+      id: circles
+      checked: pad.tuning[0] === 1
+      hasCursor: pad.cursor === 5
+      onToggled: pad.change(0, checked ? 0 : 1)
+    }
+  }
+  Label {
+    width: parent.width
+    visible: pad.installed
+    text: trPad.t("pad.circleHint")
+  }
   Scale {
     id: rate
     visible: pad.installed
-    row: 2
+    enabled: circles.checked
+    row: 6
     index: 1
     title: trPad.t("pad.rate")
   }
@@ -220,12 +287,12 @@ Column {
     text: trPad.t("pad.guide")
     bordered: true
     hasCursor: pad.cursor === 1
-    onClicked: Qt.openUrlExternally("https://github.com/nicholasnadel/omarchy-mouse-keys#trackpad")
+    onClicked: Qt.openUrlExternally("https://github.com/nicholasnadel/omarchy-mouse-keys/tree/experimental/thumbpoint#trackpad")
   }
   Button {
     id: reset
     visible: pad.installed
-    hasCursor: pad.cursor === 3
+    hasCursor: pad.cursor === 7
     bordered: true
     text: trPad.t("pad.reset")
     onClicked: { pad.tuning = [1, 8, 100, 100]; saveTimer.restart() }

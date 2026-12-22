@@ -9,7 +9,7 @@ local function exists(path)
     return true
 end
 local name="@DEVICE@"
-local profile=nil
+local profile,method=nil,nil
 local generation,keys=0,0
 local typing=false
 local function finish()
@@ -18,10 +18,13 @@ local function finish()
     os.remove(beat)
     if profile~=nil then
         -- Slash owns the same override while its own helper is ready.
-        if not (exists(base.."held") and exists(base.."ready")) then
-            hl.device({name=name,accel_profile=profile})
+        local slash=exists(base.."held") and exists(base.."ready")
+        if not slash or method~=nil then
+            local settings={name=name,scroll_method=method}
+            if not slash then settings.accel_profile=profile end
+            hl.device(settings)
         end
-        profile=nil
+        profile,method=nil,nil
     end
 end
 finish()
@@ -33,7 +36,7 @@ local hook=hl.on("input.keyboard.key",function()
     hl.timer(function() if keys==n then typing=false end end,
              {type="oneshot", timeout=200})
 end)
-local function begin()
+local function begin(fingers)
     if profile~=nil then finish() end
     if typing or exists(base.."held") then return end
     profile=hl.get_config("input.accel_profile") or ""
@@ -45,7 +48,13 @@ local function begin()
     end
     -- Recover automatically if the reader exits with a thumb down.
     hl.timer(check,{type="oneshot", timeout=350})
-    hl.device({name=name,accel_profile="custom 1 0 0"})
+    local settings={name=name,accel_profile="custom 1 0 0"}
+    if fingers then
+        -- Let libinput handle taps but avoid duplicate, inverted scrolling.
+        method=hl.get_config("input.scroll_method") or ""
+        settings.scroll_method="no_scroll"
+    end
+    hl.device(settings)
     local f=io.open(grant,"w")
     if not f then finish() else f:close() end
 end

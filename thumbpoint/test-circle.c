@@ -34,6 +34,8 @@ int main(void) {
     advance(&z,0,0,0,0,125,false,2.1,.01);
     for(int i=0;i<20;i++)
         assert(!advance(&z,1,2,60+i,10,125,false,3+.01*i,.01).wheel);
-    assert(z.mode==IGNORE);
+    // Here a straight stroke starts sustained pointing once it settles.
+    struct movement m=advance(&z,1,2,79,10,125,false,3.31,.01);
+    assert(z.mode==POINT && m.x>0 && !m.wheel);
     puts("Both circle directions, rates, cancellation and straight strokes passed.");
 }

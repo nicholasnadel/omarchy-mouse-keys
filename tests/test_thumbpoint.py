@@ -40,3 +40,14 @@ class TrackpadTests(TestCase):
             inspect.return_value = dict(name="changed")
             with self.assertRaisesRegex(ValueError, "identity"):
                 control.selected()
+
+    def test_profile_switches(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            runtime = Path(tmp)
+            for mode in ("strip-on", "strip-off", "two-finger"):
+                control.select_mode(runtime, mode)
+                self.assertEqual(control.get_mode(runtime), mode)
+                self.assertEqual(len(list(runtime.iterdir())), 1)
+            with self.assertRaises(ValueError):
+                control.select_mode(runtime, "../bad")
+            self.assertEqual(control.get_mode(runtime), "two-finger")

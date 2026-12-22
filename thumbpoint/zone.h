@@ -15,6 +15,16 @@ struct zone {
 };
 struct movement { int x,y,wheel,wheel_x; double scroll,scroll_x; };
 
+// Notify on first output and on transitions, never on a resting touch.
+enum cue { QUIET, POINTER_CUE, SCROLL_CUE };
+static inline enum cue activation(enum cue *last, struct movement m) {
+    enum cue current=m.scroll || m.scroll_x || m.wheel || m.wheel_x ? SCROLL_CUE :
+                     m.x || m.y ? POINTER_CUE : QUIET;
+    if (current==QUIET || current==*last) return QUIET;
+    *last=current;
+    return current;
+}
+
 // Only page and strip gestures follow the physical touchpad. Account for
 // the virtual mouse's own inversion when sending legacy wheel events.
 static inline void orient(struct movement *m, enum mode mode, bool natural, bool mouse_natural) {

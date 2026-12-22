@@ -36,6 +36,14 @@ pointer speed, scroll speed and circle speed independently. Changes take
 effect on the next touch. Reset restores the speeds and enables circles
 without changing your mode.
 
+**Cursor halo on activation** briefly lights one arc at the pointer when
+pointing starts or two arcs when scrolling starts. It also signals a switch
+between those gestures. The halo fades in under half a second, stays quiet
+on taps and passes clicks through. Turn it off in **MK → Trackpad** or with
+`thumbpoint-zone halo off`. The user bar widget reads an activation signal
+from the session runtime directory and queries the current cursor position
+for that pulse. It stores no cursor coordinates.
+
 **Precise and Hyper** apply to continuous pointing, page scrolling and
 circles. Hold either Shift for ¼ speed or either Alt for 3× speed. Shift wins
 if both are down. To avoid an app shortcut such as Shift plus wheel for

@@ -14,13 +14,14 @@ Column {
   property bool loaded: false
   property bool running: false
   property bool failed: false
+  property bool haloEnabled: true
   property string position: "center"
   property string mode: "two-finger"
   readonly property var modes: ["two-finger", "strip-on", "strip-off"]
   property var tuning: [1, 8, 100, 100]
   readonly property string launcher: Quickshell.env("HOME") + "/.local/bin/thumbpoint-zone"
   readonly property color ink: bar ? bar.foreground : Commons.Color.foreground
-  readonly property int lastRow: installed ? 8 : 1
+  readonly property int lastRow: installed ? 9 : 1
   spacing: Style.space(10)
 
   Translations { id: trPad; directory: Qt.resolvedUrl("i18n") }
@@ -45,7 +46,8 @@ Column {
       if (installed) toggle.toggled()
       else setup.clicked()
     } else if (installed && cursor === 6) circles.toggled()
-    else if (installed && cursor === 8) reset.clicked()
+    else if (installed && cursor === 8) haloSwitch.toggled()
+    else if (installed && cursor === 9) reset.clicked()
   }
   function adjust(dx) {
     if (!installed) return
@@ -90,6 +92,7 @@ Column {
         if (code !== 0 || pad.modes.indexOf(response.mode) < 0 || !Array.isArray(response.settings) || response.settings.length !== 4
             || !response.settings.every(Number.isInteger) || typeof response.active !== "boolean")
           throw new Error()
+        pad.haloEnabled = response.halo !== false
         pad.position = response.position === "right" ? "right" : "center"
         pad.mode = response.mode
         pad.running = response.active
@@ -300,6 +303,23 @@ Column {
     title: trPad.t("pad.rate")
   }
 
+  PanelSeparator { visible: pad.installed; foreground: pad.ink }
+  Row {
+    visible: pad.installed
+    width: parent.width
+    Label {
+      width: parent.width - haloSwitch.width
+      anchors.verticalCenter: parent.verticalCenter
+      text: trPad.t("pad.halo")
+    }
+    ToggleSwitch {
+      id: haloSwitch
+      checked: pad.haloEnabled
+      busy: write.running
+      hasCursor: pad.cursor === 8
+      onToggled: pad.run(["halo", checked ? "off" : "on"])
+    }
+  }
   Label {
     width: parent.width
     color: Qt.alpha(pad.ink, 0.78)
@@ -322,7 +342,7 @@ Column {
   Button {
     id: reset
     visible: pad.installed
-    hasCursor: pad.cursor === 8
+    hasCursor: pad.cursor === 9
     bordered: true
     text: trPad.t("pad.reset")
     onClicked: { pad.tuning = [1, 8, 100, 100]; saveTimer.restart() }

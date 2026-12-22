@@ -61,3 +61,13 @@ class TrackpadTests(TestCase):
                 control.select_position("../bad")
             control.select_position("center")
             self.assertFalse(control.RIGHT.exists())
+
+    def test_halo(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+                control, "NO_HALO", Path(tmp) / "state/no-halo"):
+            control.set_halo("off")
+            self.assertTrue(control.NO_HALO.exists())
+            with self.assertRaises(ValueError):
+                control.set_halo("bad")
+            control.set_halo("on")
+            self.assertFalse(control.NO_HALO.exists())

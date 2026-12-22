@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "io.github.nicholasnadel.mouse-keys",
   "name": "Mouse Keys",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "author": "Nick",
   "license": "MIT",
   "description": "Keyboard mouse controls and experimental ThumbPoint gestures. Both helpers require explicit setup.",

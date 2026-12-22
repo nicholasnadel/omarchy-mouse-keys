@@ -13,7 +13,7 @@
 #include "zone.h"
 #include "scroll.h"
 
-static const char *settings_path, *right_path;
+static const char *settings_path, *right_path, *no_halo_path;
 #define GRANT "thumbpoint-zone-grant"
 #define BEAT "thumbpoint-zone-beat"
 #define HELD "thumbpoint-held"
@@ -60,7 +60,20 @@ static int emit(struct libevdev_uinput *out, struct movement m) {
     return libevdev_uinput_write_event(out,EV_SYN,SYN_REPORT,0);
 }
 
+// The bar watches a transient signal. No coordinates or history are stored.
+static void notify_bar(enum cue cue) {
+    if (cue==QUIET || !access(no_halo_path,F_OK)) return;
+    int fd=open("thumbpoint-zone-pulse",O_WRONLY|O_CREAT|O_TRUNC|O_NOFOLLOW|O_CLOEXEC|O_NONBLOCK,0600);
+    if (fd<0) return;
+    struct timespec ts;
+    clock_gettime(CLOCK_REALTIME,&ts);
+    dprintf(fd,"%lld %s\n",(long long)ts.tv_sec*1000+ts.tv_nsec/1000000,
+            cue==POINTER_CUE ? "point" : "scroll");
+    close(fd);
+}
+
 struct reader {
+    enum cue last_cue;
     struct zone z;
     struct scroll scroll;
     bool granted, natural, mouse_natural;
@@ -88,6 +101,7 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
     double t=now(),dt=t-r->last;
     r->last=t;
     if (r->z.mode==IDLE && n) {
+        r->last_cue=QUIET;
         read_settings(settings_path);
         top_right=!access(right_path,F_OK);
         r->z.fingers=!access("thumbpoint-zone-fingers",F_OK);
@@ -134,7 +148,9 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
         close(fd);
         r->pulse=t;
     }
-    return emit(out,m);
+    int result=emit(out,m);
+    if (!result) notify_bar(activation(&r->last_cue,m));
+    return result;
 }
 
 static int run(struct reader *r,struct libevdev *pad,struct libevdev_uinput *out) {
@@ -156,9 +172,10 @@ static int run(struct reader *r,struct libevdev *pad,struct libevdev_uinput *out
 }
 
 int main(int argc,char **argv) {
-    if (argc!=7) return 1;
+    if (argc!=8) return 1;
     settings_path=argv[5];
     right_path=argv[6];
+    no_halo_path=argv[7];
     if (!getenv("XDG_RUNTIME_DIR") || chdir(getenv("XDG_RUNTIME_DIR"))) return 1;
     int fd=open(argv[1],O_RDONLY|O_NONBLOCK|O_CLOEXEC);
     struct libevdev *pad=NULL;

@@ -86,6 +86,10 @@ BarWidget {
     }
   }
 
+  Local.GestureHalo {
+    output: root.QsWindow.window ? root.QsWindow.window.screen : null
+  }
+
   WidgetButton {
     id: button
     anchors.fill: parent

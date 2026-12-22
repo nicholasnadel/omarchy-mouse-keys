@@ -13,6 +13,7 @@ import time
 ROOT = Path.home() / ".local/lib/thumbpoint/zone"
 SETTINGS = Path.home() / ".local/state/thumbpoint/settings"
 RIGHT = SETTINGS.with_name("top-right")
+NO_HALO = SETTINGS.with_name("no-halo")
 UNIT = "thumbpoint-zone.service"
 BY_PATH = Path("/dev/input/by-path")
 DEFAULTS = (1, 8, 100, 100)
@@ -39,6 +40,16 @@ def select_mode(runtime, mode):
             path.touch(mode=0o600)
         else:
             path.unlink(missing_ok=True)
+
+
+def set_halo(value):
+    if value == "off":
+        NO_HALO.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        NO_HALO.touch(mode=0o600)
+    elif value == "on":
+        NO_HALO.unlink(missing_ok=True)
+    else:
+        raise ValueError("Unknown halo setting")
 
 
 def select_position(position):
@@ -136,7 +147,7 @@ def start():
                     shlex.quote(str(Path.home() / ".local/bin/thumbpoint-zone")) + " cleanup",
                     "--setenv=HYPRLAND_INSTANCE_SIGNATURE=" + os.environ["HYPRLAND_INSTANCE_SIGNATURE"],
                     str(ROOT / "reader"), pad["path"], pad["vendor"], pad["product"],
-                    pad["name"], str(SETTINGS), str(RIGHT)], check=True)
+                    pad["name"], str(SETTINGS), str(RIGHT), str(NO_HALO)], check=True)
     time.sleep(.35)
     if not active():
         raise ValueError("Reader did not start. Check the user journal.")
@@ -159,6 +170,8 @@ def main(args):
     elif cmd == "off":
         if active():
             subprocess.run(["systemctl", "--user", "stop", UNIT], check=True)
+    elif cmd == "halo" and len(args) == 2:
+        set_halo(args[1])
     elif cmd == "position" and len(args) == 2:
         select_position(args[1])
     elif cmd == "mode" and len(args) == 2:
@@ -170,7 +183,7 @@ def main(args):
         save(args[1:])
     elif cmd in ("status", "panel"):
         print(json.dumps(dict(active=active(), mode=get_mode(runtime), settings=settings(),
-                              position="right" if RIGHT.exists() else "center")))
+                              halo=not NO_HALO.exists(), position="right" if RIGHT.exists() else "center")))
     else:
         raise ValueError("Unknown command")
 

@@ -33,6 +33,15 @@ int main(void) {
             assert(m.wheel==-6*fallback && m.wheel_x==7*fallback);
         }
     }
+    enum cue last=QUIET;
+    assert(activation(&last,(struct movement){0})==QUIET);
+    assert(activation(&last,(struct movement){.x=1})==POINTER_CUE);
+    assert(activation(&last,(struct movement){.y=1})==QUIET);
+    assert(activation(&last,(struct movement){.scroll=-1})==SCROLL_CUE);
+    assert(activation(&last,(struct movement){0})==QUIET);
+    assert(activation(&last,(struct movement){.scroll_x=1})==QUIET);
+    assert(activation(&last,(struct movement){.x=1})==POINTER_CUE);
+    assert(activation(&last,(struct movement){.wheel=1})==SCROLL_CUE);
     // Normal taps, lifting one or both fingers, with no synthetic buttons.
     quiet(move(1,0,0)); quiet(move(1,.1,.3)); reset();
     quiet(move(2,0,0)); quiet(move(2,.3,.35)); quiet(feed(1,b,a,false)); reset();

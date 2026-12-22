@@ -13,6 +13,7 @@
   "solo.latch": "Hold either trigger and tap Enter to stay on. Caps + Q also works on the left. Esc or Enter returns to typing.",
   "tab.keyboard": "Mouse Keys",
   "tab.trackpad": "Trackpad",
+  "pad.halo": "Cursor halo on activation",
   "pad.title": "ThumbPoint",
   "pad.hint": "Start 1 cm below the top. Nudge and hold one finger to point or two to scroll.",
   "pad.steps": "%1 steps / turn",

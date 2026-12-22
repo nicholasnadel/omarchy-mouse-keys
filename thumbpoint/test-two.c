@@ -22,6 +22,17 @@ static void reset(void) {
     assert(z.mode==IDLE);
 }
 int main(void) {
+    for (int natural=0;natural<=1;natural++) for (int mouse=0;mouse<=1;mouse++) {
+        for (int mode=POINT;mode<=PAGE;mode++) {
+            struct movement m={.x=1,.y=-4,.scroll=3,.scroll_x=-5,.wheel=-6,.wheel_x=7};
+            orient(&m,mode,natural,mouse);
+            bool page=mode==PAGE || mode==STRIP;
+            int sign=page && natural ? -1 : 1;
+            int fallback=page && natural!=mouse ? -1 : 1;
+            assert(m.x==1 && m.y==-4 && m.scroll==3*sign && m.scroll_x==-5*sign);
+            assert(m.wheel==-6*fallback && m.wheel_x==7*fallback);
+        }
+    }
     // Normal taps, lifting one or both fingers, with no synthetic buttons.
     quiet(move(1,0,0)); quiet(move(1,.1,.3)); reset();
     quiet(move(2,0,0)); quiet(move(2,.3,.35)); quiet(feed(1,b,a,false)); reset();

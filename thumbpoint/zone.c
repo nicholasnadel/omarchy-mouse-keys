@@ -63,7 +63,7 @@ static int emit(struct libevdev_uinput *out, struct movement m) {
 struct reader {
     struct zone z;
     struct scroll scroll;
-    bool granted;
+    bool granted, natural, mouse_natural;
     double last, pulse;
 };
 
@@ -101,6 +101,7 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
     else pace=1.0;
     struct movement m=r->z.fingers ? fingers(&r->z,n,p,width,block,t,dt)
         : advance(&r->z,n,p[0].id,p[0].x,p[0].y,width,block,t,dt);
+    orient(&m,r->z.mode,r->natural,r->mouse_natural);
     if (r->scroll.pointer) {
         if (scroll_frame(&r->scroll,m.scroll,m.scroll_x)) return -1;
         if (m.scroll || m.scroll_x) m.wheel=m.wheel_x=0;
@@ -119,6 +120,11 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
             r->z.mode=IGNORE;
             return 0;
         }
+        FILE *grant=fopen(GRANT,"r");
+        if (!grant) return -1;
+        r->natural=fgetc(grant)=='1';
+        r->mouse_natural=fgetc(grant)=='1';
+        fclose(grant);
         r->granted=true;
         r->pulse=0;
     }

@@ -96,7 +96,13 @@ local function begin(fingers)
     end
     hl.device(settings)
     local f=io.open(grant,"w")
-    if not f then finish() else f:close() end
+    if not f then finish() return end
+    -- Wayland finger axes bypass libinput. The wheel fallback is a mouse
+    -- and therefore already gets the desktop's mouse direction applied.
+    local pad=hl.get_config("input.touchpad.natural_scroll")
+    local mouse=hl.get_config("input.natural_scroll")
+    f:write(pad and "1" or "0", mouse and "1" or "0")
+    f:close()
 end
 thumbpoint_zone={begin=begin,finish=finish,close=function()
     finish()

@@ -52,7 +52,9 @@ In Two fingers mode you can start a downward scroll right on the top rim.
 Land both fingers within 120 ms of each other in the top 19 mm, with at
 least one finger within 24 mm of the selected center. Nudge down and hold.
 Speed levels off after about 7 mm so longer strokes keep scrolling at the
-same rate. Lift both fingers to stop.
+same rate. Lift both fingers to stop. Two fingers and Strip follow Hyprland’s
+`input.touchpad.natural_scroll` setting at the start of each gesture. Circles
+keep their dial direction.
 
 Within the activation area ThumbPoint
 temporarily suppresses pointer motion and, in Two fingers mode, native

@@ -15,6 +15,20 @@ struct zone {
 };
 struct movement { int x,y,wheel,wheel_x; double scroll,scroll_x; };
 
+// Only page and strip gestures follow the physical touchpad. Account for
+// the virtual mouse's own inversion when sending legacy wheel events.
+static inline void orient(struct movement *m, enum mode mode, bool natural, bool mouse_natural) {
+    if (mode!=PAGE && mode!=STRIP) return;
+    if (natural) {
+        m->scroll=-m->scroll;
+        m->scroll_x=-m->scroll_x;
+    }
+    if (natural!=mouse_natural) {
+        m->wheel=-m->wheel;
+        m->wheel_x=-m->wheel_x;
+    }
+}
+
 // Only the initial contact selects ThumbPoint. Keep the physical rim native.
 static bool top_right;
 static double center_x(double width) {

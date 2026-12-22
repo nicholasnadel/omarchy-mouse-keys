@@ -9,7 +9,11 @@ hl={
     end,
     timer=function(cb,opts) timers[opts.timeout]=cb end,
     device=function() end,
-    get_config=function() return "" end
+    get_config=function(k)
+        if k=="input.touchpad.natural_scroll" then return true end
+        if k=="input.natural_scroll" then return false end
+        return ""
+    end
 }
 local root=assert(os.getenv("XDG_RUNTIME_DIR"))
 assert(arg[1] and root==arg[1] and root~="", "use the isolated build harness")
@@ -20,7 +24,9 @@ local function has(name)
 end
 dofile("zone.lua")
 local function expect(mode)
-    assert(has("grant"))
+    local grant=assert(io.open(root.."/thumbpoint-zone-grant"))
+    assert(grant:read("*a")=="10")
+    grant:close()
     assert(has("precise")==(mode=="precise"))
     assert(has("hyper")==(mode=="hyper"))
 end

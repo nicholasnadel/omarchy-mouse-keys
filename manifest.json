@@ -8,7 +8,7 @@
   "description": "Keyboard mouse controls and experimental ThumbPoint gestures. Both helpers require explicit setup.",
   "kinds": ["bar-widget"],
   "entryPoints": {
-    "barWidget": "BarWidget.qml"
+    "barWidget": "ui/MouseKeysWidget.qml"
   },
   "barWidget": {
     "displayName": "Mouse Keys",

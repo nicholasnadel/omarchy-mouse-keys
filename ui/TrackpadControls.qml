@@ -24,7 +24,7 @@ Column {
   readonly property int lastRow: installed ? 9 : 1
   spacing: Style.space(10)
 
-  Translations { id: trPad; directory: Qt.resolvedUrl("i18n") }
+  Translations { id: trPad; directory: Qt.resolvedUrl("../i18n") }
 
   function refresh() {
     if (opened && !read.running && !write.running && !saveTimer.running) read.running = true

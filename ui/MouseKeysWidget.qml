@@ -55,7 +55,7 @@ BarWidget {
   onOpenedChanged: if (opened) refreshStatus()
   Component.onCompleted: refreshStatus()
 
-  Translations { id: strings; directory: Qt.resolvedUrl("i18n") }
+  Translations { id: strings; directory: Qt.resolvedUrl("../i18n") }
   PanelController { id: panelController }
 
   Timer {
@@ -179,7 +179,7 @@ BarWidget {
           cursorIndex: root.cursorRow === 0 ? (root.showPad ? 1 : 0) : -1
           onChanged: function(value) { root.showPad = value === "trackpad"; root.cursorRow = 0 }
         }
-        Local.TrackpadPanel {
+        Local.TrackpadControls {
           id: trackpad
           width: parent.width
           bar: root.bar

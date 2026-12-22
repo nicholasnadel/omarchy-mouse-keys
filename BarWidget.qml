@@ -1,4 +1,5 @@
 import QtQuick
+import "." as Local
 import Quickshell
 import Quickshell.Io
 import qs.Commons
@@ -11,6 +12,8 @@ BarWidget {
 
   readonly property bool opened: panelController.open
   property bool popoutSwitchClosing: false
+  property bool showPad: false
+  property int cursorRow: 0
   property bool serviceLoaded: false
   property bool serviceActive: false
   property bool actionBusy: false
@@ -141,12 +144,22 @@ BarWidget {
     bar: root.bar
     open: root.opened
     focusTarget: keyCatcher
-    contentWidth: panel.fittedContentWidth(Style.space(320))
+    contentWidth: panel.fittedContentWidth(Style.space(360))
     contentHeight: panel.fittedContentHeight(content.implicitHeight)
 
     PanelKeyCatcher {
       id: keyCatcher
       anchors.fill: parent
+      onMoveRequested: function(dx, dy) {
+        if (dy) root.cursorRow = Math.max(0, Math.min(root.showPad ? trackpad.lastRow : 1, root.cursorRow + dy))
+        if (dx && root.cursorRow === 0) root.showPad = dx > 0
+        else if (dx && root.showPad) trackpad.adjust(dx)
+      }
+      onActivateRequested: {
+        if (root.cursorRow === 0) root.cursorRow = 1
+        else if (root.showPad) trackpad.activate()
+        else serviceButton.clicked()
+      }
       onCloseRequested: root.close()
       onTabRequested: function(direction) { root.switchPanel(direction) }
 
@@ -155,198 +168,210 @@ BarWidget {
         width: parent.width
         spacing: Style.space(10)
 
-        Text {
-          width: parent.width
-          text: "Mouse Keys"
-          textFormat: Text.PlainText
-          color: root.foreground
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.subtitle
-          font.bold: true
+        ButtonGroup {
+          options: [{ value: "keyboard", label: strings.t("tab.keyboard") },
+                    { value: "trackpad", label: strings.t("tab.trackpad") }]
+          value: root.showPad ? "trackpad" : "keyboard"
+          cursorIndex: root.cursorRow === 0 ? (root.showPad ? 1 : 0) : -1
+          onChanged: function(value) { root.showPad = value === "trackpad"; root.cursorRow = 0 }
         }
-
-        Text {
+        Local.TrackpadPanel {
+          id: trackpad
           width: parent.width
-          text: root.serviceLoaded
-            ? (root.serviceActive ? "Enabled" : "Disabled")
-            : "Setup needed"
-          textFormat: Text.PlainText
-          color: root.serviceActive ? Commons.Color.accent : Commons.Color.muted
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.body
+          bar: root.bar
+          visible: root.showPad
+          opened: root.opened && root.showPad
+          cursor: root.cursorRow
         }
-
-        Row {
+        Column {
           width: parent.width
+          visible: !root.showPad
           spacing: Style.space(8)
+          Text {
+            width: parent.width
+            text: root.serviceLoaded
+              ? (root.serviceActive ? "Enabled" : "Disabled")
+              : "Setup needed"
+            textFormat: Text.PlainText
+            color: root.serviceActive ? Commons.Color.accent : Commons.Color.muted
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.body
+          }
 
-          KeyTile {
-            width: Style.space(52)
-            keyLabel: "d"
-            actionLabel: "hold"
-            highlighted: true
+          Row {
+            width: parent.width
+            spacing: Style.space(8)
+
+            KeyTile {
+              width: Style.space(52)
+              keyLabel: "d"
+              actionLabel: "hold"
+              highlighted: true
+            }
+
+            Text {
+              width: parent.width - Style.space(60)
+              anchors.verticalCenter: parent.verticalCenter
+              text: "Hold briefly for mouse keys. Release to type."
+              textFormat: Text.PlainText
+              wrapMode: Text.WordWrap
+              color: root.foreground
+              font.family: root.bar ? root.bar.fontFamily : Style.font.family
+              font.pixelSize: Style.font.bodySmall
+            }
+          }
+
+          Rectangle {
+            width: parent.width
+            implicitHeight: keyMap.implicitHeight + Style.space(16)
+            radius: Style.space(5)
+            color: Qt.alpha(root.foreground, 0.03)
+            border.width: 1
+            border.color: Qt.alpha(root.foreground, 0.17)
+
+            Column {
+              id: keyMap
+              width: parent.width - Style.space(16)
+              anchors.centerIn: parent
+              spacing: Style.space(6)
+
+              Text {
+                text: "MOVE"
+                textFormat: Text.PlainText
+                color: Commons.Color.muted
+                font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                font.pixelSize: Style.font.caption
+                font.bold: true
+              }
+
+              Row {
+                width: parent.width
+                spacing: Style.space(6)
+                KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "h"; actionLabel: "←" }
+                KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "j"; actionLabel: "↓" }
+                KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "k"; actionLabel: "↑" }
+                KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "l"; actionLabel: "→" }
+              }
+
+              Text {
+                text: "CLICK"
+                textFormat: Text.PlainText
+                color: Commons.Color.muted
+                font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                font.pixelSize: Style.font.caption
+                font.bold: true
+              }
+
+              Row {
+                width: parent.width
+                spacing: Style.space(6)
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "v"; actionLabel: "left" }
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "b"; actionLabel: "right" }
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "n"; actionLabel: "middle" }
+              }
+
+              Text {
+                text: "ADJUST"
+                textFormat: Text.PlainText
+                color: Commons.Color.muted
+                font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                font.pixelSize: Style.font.caption
+                font.bold: true
+              }
+
+              Row {
+                width: parent.width
+                spacing: Style.space(6)
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "s"; actionLabel: "scroll" }
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "f"; actionLabel: "faster" }
+                KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "g"; actionLabel: "slower" }
+              }
+
+              Text {
+                text: "hold s with h/j/k/l to scroll"
+                textFormat: Text.PlainText
+                color: Commons.Color.muted
+                font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                font.pixelSize: Style.font.caption
+              }
+            }
+          }
+
+          Column {
+            width: parent.width
+            spacing: Style.space(3)
+
+            Repeater {
+              model: [
+                [strings.t("solo.title"), strings.t("solo.right"), strings.t("solo.left")],
+                [strings.t("solo.hold"), ";", "Caps"],
+                [strings.t("solo.move"), "I J K L", "E S D F"],
+                [strings.t("solo.primary"), "N / Space", "V / Space"],
+                [strings.t("solo.middle"), "M", "C"],
+                [strings.t("solo.secondary"), ",", "X"],
+                [strings.t("solo.scroll"), "U O", "W R"],
+                [strings.t("solo.wheel"), ".", "Z"],
+                [strings.t("solo.slow"), "H", "G"]
+              ]
+              Row {
+                id: shortcut
+                required property var modelData
+                required property int index
+                width: parent.width
+                Repeater {
+                  model: shortcut.modelData
+                  Text {
+                    required property string modelData
+                    required property int index
+                    width: shortcut.width * (index === 0 ? 0.42 : 0.29)
+                    text: modelData
+                    textFormat: Text.PlainText
+                    wrapMode: Text.WordWrap
+                    color: shortcut.index === 0 ? Commons.Color.accent : root.foreground
+                    font.family: root.bar ? root.bar.fontFamily : Style.font.family
+                    font.pixelSize: Style.font.bodySmall
+                    font.bold: shortcut.index === 0
+                  }
+                }
+              }
+            }
           }
 
           Text {
-            width: parent.width - Style.space(60)
-            anchors.verticalCenter: parent.verticalCenter
-            text: "Hold briefly for mouse keys. Release to type."
+            width: parent.width
+            text: strings.t("solo.latch")
             textFormat: Text.PlainText
             wrapMode: Text.WordWrap
             color: root.foreground
             font.family: root.bar ? root.bar.fontFamily : Style.font.family
             font.pixelSize: Style.font.bodySmall
           }
-        }
 
-        Rectangle {
-          width: parent.width
-          implicitHeight: keyMap.implicitHeight + Style.space(16)
-          radius: Style.space(5)
-          color: Qt.alpha(root.foreground, 0.03)
-          border.width: 1
-          border.color: Qt.alpha(root.foreground, 0.17)
-
-          Column {
-            id: keyMap
-            width: parent.width - Style.space(16)
-            anchors.centerIn: parent
-            spacing: Style.space(6)
-
-            Text {
-              text: "MOVE"
-              textFormat: Text.PlainText
-              color: Commons.Color.muted
-              font.family: root.bar ? root.bar.fontFamily : Style.font.family
-              font.pixelSize: Style.font.caption
-              font.bold: true
-            }
-
-            Row {
-              width: parent.width
-              spacing: Style.space(6)
-              KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "h"; actionLabel: "←" }
-              KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "j"; actionLabel: "↓" }
-              KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "k"; actionLabel: "↑" }
-              KeyTile { width: (parent.width - 3 * parent.spacing) / 4; keyLabel: "l"; actionLabel: "→" }
-            }
-
-            Text {
-              text: "CLICK"
-              textFormat: Text.PlainText
-              color: Commons.Color.muted
-              font.family: root.bar ? root.bar.fontFamily : Style.font.family
-              font.pixelSize: Style.font.caption
-              font.bold: true
-            }
-
-            Row {
-              width: parent.width
-              spacing: Style.space(6)
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "v"; actionLabel: "left" }
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "b"; actionLabel: "right" }
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "n"; actionLabel: "middle" }
-            }
-
-            Text {
-              text: "ADJUST"
-              textFormat: Text.PlainText
-              color: Commons.Color.muted
-              font.family: root.bar ? root.bar.fontFamily : Style.font.family
-              font.pixelSize: Style.font.caption
-              font.bold: true
-            }
-
-            Row {
-              width: parent.width
-              spacing: Style.space(6)
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "s"; actionLabel: "scroll" }
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "f"; actionLabel: "faster" }
-              KeyTile { width: (parent.width - 2 * parent.spacing) / 3; keyLabel: "g"; actionLabel: "slower" }
-            }
-
-            Text {
-              text: "hold s with h/j/k/l to scroll"
-              textFormat: Text.PlainText
-              color: Commons.Color.muted
-              font.family: root.bar ? root.bar.fontFamily : Style.font.family
-              font.pixelSize: Style.font.caption
+          Button {
+            id: serviceButton
+            hasCursor: root.cursorRow === 1
+            text: root.serviceLoaded
+              ? (root.serviceActive ? "Disable mouse keys" : "Enable mouse keys")
+              : "Open setup guide"
+            foreground: root.foreground
+            bordered: true
+            enabled: !root.actionBusy
+            onClicked: {
+              if (root.serviceLoaded) root.toggleService()
+              else Qt.openUrlExternally("https://github.com/nicholasnadel/omarchy-mouse-keys#install")
             }
           }
-        }
 
-        Column {
-          width: parent.width
-          spacing: Style.space(3)
-
-          Repeater {
-            model: [
-              [strings.t("solo.title"), strings.t("solo.right"), strings.t("solo.left")],
-              [strings.t("solo.hold"), ";", "Caps"],
-              [strings.t("solo.move"), "I J K L", "E S D F"],
-              [strings.t("solo.primary"), "N / Space", "V / Space"],
-              [strings.t("solo.middle"), "M", "C"],
-              [strings.t("solo.secondary"), ",", "X"],
-              [strings.t("solo.scroll"), "U O", "W R"],
-              [strings.t("solo.wheel"), ".", "Z"],
-              [strings.t("solo.slow"), "H", "G"]
-            ]
-            Row {
-              id: shortcut
-              required property var modelData
-              required property int index
-              width: parent.width
-              Repeater {
-                model: shortcut.modelData
-                Text {
-                  required property string modelData
-                  required property int index
-                  width: shortcut.width * (index === 0 ? 0.42 : 0.29)
-                  text: modelData
-                  textFormat: Text.PlainText
-                  wrapMode: Text.WordWrap
-                  color: shortcut.index === 0 ? Commons.Color.accent : root.foreground
-                  font.family: root.bar ? root.bar.fontFamily : Style.font.family
-                  font.pixelSize: Style.font.bodySmall
-                  font.bold: shortcut.index === 0
-                }
-              }
-            }
+          Text {
+            visible: root.actionError !== ""
+            width: parent.width
+            text: root.actionError
+            textFormat: Text.PlainText
+            wrapMode: Text.WordWrap
+            color: Commons.Color.muted
+            font.family: root.bar ? root.bar.fontFamily : Style.font.family
+            font.pixelSize: Style.font.bodySmall
           }
-        }
-
-        Text {
-          width: parent.width
-          text: strings.t("solo.latch")
-          textFormat: Text.PlainText
-          wrapMode: Text.WordWrap
-          color: root.foreground
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.bodySmall
-        }
-
-        Button {
-          text: root.serviceLoaded
-            ? (root.serviceActive ? "Disable mouse keys" : "Enable mouse keys")
-            : "Open setup guide"
-          foreground: root.foreground
-          bordered: true
-          enabled: !root.actionBusy
-          onClicked: {
-            if (root.serviceLoaded) root.toggleService()
-            else Qt.openUrlExternally("https://github.com/nicholasnadel/omarchy-mouse-keys#install")
-          }
-        }
-
-        Text {
-          visible: root.actionError !== ""
-          width: parent.width
-          text: root.actionError
-          textFormat: Text.PlainText
-          wrapMode: Text.WordWrap
-          color: Commons.Color.muted
-          font.family: root.bar ? root.bar.fontFamily : Style.font.family
-          font.pixelSize: Style.font.bodySmall
         }
       }
     }

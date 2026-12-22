@@ -1,2 +1,5 @@
 __pycache__/
 *.pyc
+
+/thumbpoint/reader
+/thumbpoint/reader.next

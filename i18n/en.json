@@ -10,5 +10,16 @@
   "solo.scroll": "Scroll ↑ ↓",
   "solo.wheel": "Scroll + move",
   "solo.slow": "Half speed",
-  "solo.latch": "Hold either trigger and tap Enter to stay on. Caps + Q also works on the left. Esc or Enter returns to typing."
+  "solo.latch": "Hold either trigger and tap Enter to stay on. Caps + Q also works on the left. Esc or Enter returns to typing.",
+  "tab.keyboard": "Mouse Keys",
+  "tab.trackpad": "Trackpad",
+  "pad.title": "Circular scrolling",
+  "pad.hint": "Start at the top center. Circle clockwise to scroll down or counterclockwise to scroll up.",
+  "pad.steps": "%1 steps / turn",
+  "pad.rate": "Circle speed",
+  "pad.reset": "Reset speed",
+  "pad.session": "Applies on the next touch. Start again after signing in.",
+  "pad.install": "Set up the optional touchpad helper to enable this gesture.",
+  "pad.guide": "Open setup guide",
+  "pad.failure": "Could not apply the change. Check touchpad access in the setup guide."
 }

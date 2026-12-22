@@ -1,7 +1,7 @@
 # Mouse keys for Omarchy
 
 Use a keyboard to move, scroll, and click the pointer on Omarchy/Hyprland.
-The Omarchy bar widget shows service status, a shortcut guide, and a start/stop button.
+The MK bar widget has a shortcut guide, service controls, and an optional [Trackpad](#trackpad) tab.
 [Kanata](https://github.com/jtroo/kanata) handles the keyboard input below the
 desktop shell. Adding the widget never installs or starts Kanata automatically.
 
@@ -9,6 +9,51 @@ desktop shell. Adding the widget never installs or starts Kanata automatically.
 validated on an ARM64 Omarchy MacBook. Holding D for pointer movement worked
 on its Apple keyboard; typing and speed sequences passed Kanata's simulator.
 Other keyboard models still need testing.
+
+## Trackpad
+
+Open **MK → Trackpad** to enable circular scrolling and adjust the number of
+steps per turn. This optional helper works independently of Kanata. It starts
+off. Installing the widget alone grants no access to your touchpad.
+
+Start a one-finger circle about 1 cm below the top center of the pad. Turn
+clockwise to scroll down or counterclockwise to scroll up. Lift to stop.
+Only touches starting in the upper middle 48 × 19 mm qualify. While deciding
+whether you are drawing a circle, the helper briefly suppresses pointer
+motion in this area. A straight stroke hands control back to the pad after
+14 mm of travel or 650 ms. A second finger cancels the gesture. Native taps
+and two-finger scrolling stay with libinput.
+
+### Optional setup
+
+Requires Omarchy with Hyprland's Lua API, a single identifiable multitouch
+pad with millimeter resolution, GCC, pkg-config, libevdev, Python 3, systemd
+and write access to `/dev/uinput`. From the plugin directory run
+
+```sh
+python3 thumbpoint/install.py --list
+# Substitute the exact by-path link printed above.
+python3 thumbpoint/install.py --device /dev/input/by-path/YOUR-TOUCHPAD
+```
+
+If read access is missing, run `~/.local/bin/thumbpoint-zone access`.
+This explicitly requests authorization via Polkit to grant your user read
+access to that single input node until it is recreated, usually at reboot.
+The ACL applies to all processes running as your user. Stopping the reader
+leaves that permission in place. Never grant access to the entire input group.
+
+The helper reads touch events locally without grabbing the device or saving
+touch history. It uses a transient user service, a virtual mouse and temporary
+Hyprland device overrides. A key event cancels a gesture without inspecting
+the key. Start again after signing in. Speed settings persist in
+`~/.local/state/thumbpoint/settings`. Tested on an ELAN 04F3:3315 touchpad.
+Device names, edge behavior and palm detection can vary.
+
+Use `~/.local/bin/thumbpoint-zone off` before replacing the helper with
+`--update` or removing it. The installer owns `~/.local/bin/thumbpoint-zone`
+and `~/.local/lib/thumbpoint/zone`. Remove those separately from the plugin
+if no longer needed. Run `bash thumbpoint/build.sh` for offline gesture tests
+and a local build. The tests do not send input to the desktop.
 
 ## Keys
 

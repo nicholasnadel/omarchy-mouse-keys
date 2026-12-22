@@ -11,7 +11,8 @@ static int turn(struct zone *z, double x, double y) {
         delta=atan2(z->dx*dy-z->dy*dx, z->dx*dx+z->dy*dy);
     z->dx=dx; z->dy=dy;
     if (fabs(delta)>1.65) { z->arc=0; return 0; } // reversal or sharp jump
-    z->arc+=delta;
+    // Keep recognition independent of speed. Scale only new dial travel.
+    z->arc+=z->mode==DIAL ? pace*delta : delta;
     if (z->mode == DECIDING && z->travel >= 5 && fabs(z->arc)>1.28) {
         z->mode=DIAL;
         int first=z->arc>0 ? -1 : 1; // positive screen angle = clockwise = down

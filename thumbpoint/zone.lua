@@ -1,4 +1,4 @@
--- Session-only. Do not remap, inspect, suppress or record any keys.
+-- Session-only. Track Shift and Alt without swallowing key events.
 if thumbpoint_zone then thumbpoint_zone.close() end
 local base=os.getenv("XDG_RUNTIME_DIR").."/thumbpoint-"
 local grant,beat=base.."zone-grant",base.."zone-beat"
@@ -12,6 +12,22 @@ local name="@DEVICE@"
 local profile,method=nil,nil
 local generation,keys=0,0
 local typing=false
+-- Hyprland reports XKB codes (evdev + 8). Track only these four modifiers.
+local modifiers={[50]="precise",[62]="precise",[64]="hyper",[108]="hyper"}
+local down,latched,tap={},nil,nil
+local precise,hyper=base.."zone-precise",base.."zone-hyper"
+local function speed()
+    os.remove(precise)
+    os.remove(hyper)
+    if profile==nil then return end
+    local mode=latched
+    if down[50] or down[62] then mode="precise"
+    elseif down[64] or down[108] then mode="hyper" end
+    if mode then
+        local f=io.open(mode=="precise" and precise or hyper,"w")
+        if f then f:close() end
+    end
+end
 local function finish()
     generation=generation+1
     os.remove(grant)
@@ -26,9 +42,32 @@ local function finish()
         end
         profile,method=nil,nil
     end
+    latched,tap=nil,nil
+    speed()
 end
 finish()
-local hook=hl.on("input.keyboard.key",function()
+local hook=hl.on("input.keyboard.key",function(code,ms,state)
+    local mode=modifiers[code]
+    if mode then
+        if state==1 then
+            if down[code] then return end
+            -- A short tap after touchdown keeps the speed until lift.
+            -- Apps can then scroll vertically with Shift released.
+            if profile and not next(down) then
+                tap={code=code,ms=ms,prior=latched}
+            else tap=nil end
+            latched=nil
+            down[code]=true
+        else
+            down[code]=nil
+            if tap and tap.code==code and ms>=tap.ms and ms-tap.ms<160 and tap.prior~=mode then
+                latched=mode
+            end
+            tap=nil
+        end
+        if profile~=nil then speed() end
+        return
+    end
     if profile~=nil then finish() end
     typing=true
     keys=keys+1
@@ -40,6 +79,7 @@ local function begin(fingers)
     if profile~=nil then finish() end
     if typing or exists(base.."held") then return end
     profile=hl.get_config("input.accel_profile") or ""
+    speed()
     local n=generation
     local function check()
         if n~=generation then return end

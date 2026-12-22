@@ -14,13 +14,14 @@ Column {
   property bool loaded: false
   property bool running: false
   property bool failed: false
+  property string position: "center"
   property string mode: "two-finger"
   readonly property var modes: ["two-finger", "strip-on", "strip-off"]
   property var tuning: [1, 8, 100, 100]
   readonly property string launcher: Quickshell.env("HOME") + "/.local/bin/thumbpoint-zone"
   readonly property color ink: bar ? bar.foreground : Commons.Color.foreground
-  readonly property int lastRow: installed ? 7 : 1
-  spacing: Style.space(12)
+  readonly property int lastRow: installed ? 8 : 1
+  spacing: Style.space(10)
 
   Translations { id: trPad; directory: Qt.resolvedUrl("i18n") }
 
@@ -43,15 +44,19 @@ Column {
     if (cursor === 1) {
       if (installed) toggle.toggled()
       else setup.clicked()
-    } else if (installed && cursor === 5) circles.toggled()
-    else if (installed && cursor === 7) reset.clicked()
+    } else if (installed && cursor === 6) circles.toggled()
+    else if (installed && cursor === 8) reset.clicked()
   }
   function adjust(dx) {
     if (!installed) return
     if (cursor === 2) setMode(modes[modes.indexOf(mode) + dx])
-    else if (cursor === 3) pointerSpeed.adjust(dx)
-    else if (cursor === 4) scrollSpeed.adjust(dx)
-    else if (cursor === 6) rate.adjust(dx)
+    else if (cursor === 3) setPosition(dx > 0 ? "right" : "center")
+    else if (cursor === 4) pointerSpeed.adjust(dx)
+    else if (cursor === 5) scrollSpeed.adjust(dx)
+    else if (cursor === 7) rate.adjust(dx)
+  }
+  function setPosition(value) {
+    if (position !== value) run(["position", value])
   }
   function setMode(value) {
     if (modes.indexOf(value) >= 0 && mode !== value) run(["mode", value])
@@ -85,6 +90,7 @@ Column {
         if (code !== 0 || pad.modes.indexOf(response.mode) < 0 || !Array.isArray(response.settings) || response.settings.length !== 4
             || !response.settings.every(Number.isInteger) || typeof response.active !== "boolean")
           throw new Error()
+        pad.position = response.position === "right" ? "right" : "center"
         pad.mode = response.mode
         pad.running = response.active
         pad.tuning = response.settings
@@ -186,6 +192,24 @@ Column {
     onChanged: function(value) { pad.setMode(value) }
   }
   Row {
+    visible: pad.installed
+    width: parent.width
+    Label {
+      width: parent.width - location.width
+      anchors.verticalCenter: parent.verticalCenter
+      text: trPad.t("pad.position")
+    }
+    ButtonGroup {
+      id: location
+      options: [{ value: "center", label: trPad.t("pad.center") },
+                { value: "right", label: trPad.t("pad.right") }]
+      fontSize: Style.font.bodySmall
+      value: pad.position
+      cursorIndex: pad.cursor === 3 ? (pad.position === "right" ? 1 : 0) : -1
+      onChanged: function(value) { pad.setPosition(value) }
+    }
+  }
+  Row {
     width: parent.width
     spacing: Style.space(14)
     Rectangle {
@@ -196,11 +220,11 @@ Column {
       border.color: Qt.alpha(pad.ink, 0.4)
       anchors.verticalCenter: parent.verticalCenter
       Rectangle {
-        width: parent.width * 0.42
-        height: parent.height * 0.32
-        anchors.horizontalCenter: parent.horizontalCenter
+        width: parent.width * 0.23
+        height: parent.height * 0.19
+        x: parent.width * (pad.position === "right" ? 0.73 : 0.385)
         anchors.top: parent.top
-        anchors.topMargin: Style.space(3)
+        anchors.topMargin: Style.space(5)
         color: Qt.alpha(Commons.Color.accent, 0.25)
         radius: Style.space(3)
         Label {
@@ -219,6 +243,12 @@ Column {
     }
   }
 
+  Label {
+    width: parent.width
+    visible: pad.installed
+    text: trPad.t("pad.modifiers")
+    color: Qt.alpha(pad.ink, 0.8)
+  }
   component Speed: Scale {
     visible: pad.installed
     low: 25
@@ -228,13 +258,13 @@ Column {
   }
   Speed {
     id: pointerSpeed
-    row: 3
+    row: 4
     index: 2
     title: trPad.t("pad.pointer")
   }
   Speed {
     id: scrollSpeed
-    row: 4
+    row: 5
     index: 3
     enabled: pad.mode !== "strip-off"
     title: trPad.t("pad.scroll")
@@ -252,7 +282,7 @@ Column {
     ToggleSwitch {
       id: circles
       checked: pad.tuning[0] === 1
-      hasCursor: pad.cursor === 5
+      hasCursor: pad.cursor === 6
       onToggled: pad.change(0, checked ? 0 : 1)
     }
   }
@@ -265,7 +295,7 @@ Column {
     id: rate
     visible: pad.installed
     enabled: circles.checked
-    row: 6
+    row: 7
     index: 1
     title: trPad.t("pad.rate")
   }
@@ -292,7 +322,7 @@ Column {
   Button {
     id: reset
     visible: pad.installed
-    hasCursor: pad.cursor === 7
+    hasCursor: pad.cursor === 8
     bordered: true
     text: trPad.t("pad.reset")
     onClicked: { pad.tuning = [1, 8, 100, 100]; saveTimer.restart() }

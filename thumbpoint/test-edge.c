@@ -32,13 +32,13 @@ static void approach(double start,double end,double sideways) {
     assert(!touch(0,0,0,false));
 }
 int main(void) {
-    approach(21,6,2);
+    approach(17,6,2);
     approach(16,4,2);
     approach(12,7,1);
     approach(9.3,6.3,1);
-    approach(3.3,6.5,1);
+    approach(5.3,8.5,1);
     approach(10,13,1);
-    approach(21,28,1);
+    approach(16,23,1);
     approach(5,3,0);
     approach(5,7,0);
     assert(!hold(5,60));
@@ -46,38 +46,56 @@ int main(void) {
     assert(!touch(2,65,5,false) && !hold(5,30));
     assert(!touch(0,0,0,false));
     puts("Center approach, hold, neutral, reversal and second finger passed");
-    horizontal=35;
+    horizontal=61;
     for(int d=-1;d<=1;d+=2) {
-        assert(!hold(4,30));
-        assert(!hold(4+d*.6,40));
-        assert(!touch(1,38,4.25,false));
-        int n=hold(4+2*d,125);
+        assert(!hold(6,30));
+        assert(!hold(6+d*.6,40));
+        assert(!touch(1,64,6.25,false));
+        int n=hold(6+2*d,125);
         assert(n*d<0);
-        assert(!hold(4,125));
-        assert(hold(4-3*d,125)*d>0);
+        assert(!hold(6,125));
+        assert(hold(6-3*d,125)*d>0);
         assert(!touch(0,0,0,false));
         printf("Direction %+d — %d steps in one second, stop and reversal passed\n",d,n);
     }
     horizontal=65;
-    assert(!hold(4,5));
+    assert(!hold(6,5));
     assert(!touch(2,65,6,false));
     assert(!hold(7,60));
     assert(!touch(0,0,0,false));
-    assert(!hold(4,5));
+    assert(!hold(6,5));
     assert(!touch(1,65,6,true));
     assert(!hold(7,60));
     assert(!touch(0,0,0,false));
     assert(!touch(1,65,30,false));
-    assert(!hold(4,20));
+    assert(!hold(6,20));
     assert(!hold(7,60));
     assert(!touch(0,0,0,false));
-    assert(!touch(1,25,4,false) && z.mode==STRIP);
+    assert(!touch(1,25,6,false) && z.mode==IGNORE);
     assert(!touch(0,0,0,false));
     assert(!touch(1,65,10,false) && z.mode==DECIDING);
     assert(!touch(0,0,0,false));
     assert(!touch(1,10,3,false) && z.mode==IGNORE);
     assert(!touch(0,0,0,false));
     z.strip_enabled=false;
-    assert(!touch(1,65,4,false) && z.mode==DECIDING);
+    assert(!touch(1,65,4,false) && z.mode==IGNORE);
+    for (int strip=0;strip<2;strip++) {
+        z.strip_enabled=strip;
+        const double native[][2]={{62,0},{62,4.99},{47,10},{78,10},{63,17.1}};
+        for (unsigned i=0;i<sizeof(native)/sizeof(native[0]);i++) {
+            touch(0,0,0,false);
+            assert(!touch(1,native[i][0],native[i][1],false) && z.mode==IGNORE);
+            assert(!hold(10,100) && z.mode==IGNORE);
+        }
+    }
+    touch(0,0,0,false);
+    touch(1,65,6,false);
+    pace=.25;
+    int slow=hold(9,125);
+    pace=1;
+    int normal=hold(9,125);
+    pace=3;
+    int fast=hold(9,125);
+    assert(fast<normal && normal<slow && slow<0);
     puts("Cancellation, zone boundaries and pass-through checks passed");
 }

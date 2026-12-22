@@ -13,7 +13,7 @@
 #include "zone.h"
 #include "scroll.h"
 
-static const char *settings_path;
+static const char *settings_path, *right_path;
 #define GRANT "thumbpoint-zone-grant"
 #define BEAT "thumbpoint-zone-beat"
 #define HELD "thumbpoint-held"
@@ -89,11 +89,16 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
     r->last=t;
     if (r->z.mode==IDLE && n) {
         read_settings(settings_path);
+        top_right=!access(right_path,F_OK);
         r->z.fingers=!access("thumbpoint-zone-fingers",F_OK);
         r->z.strip_enabled=!r->z.fingers && !access("thumbpoint-zone-strip",F_OK);
     }
     if (r->z.mode!=IGNORE)
         block |= !access(HELD,F_OK) || (r->granted && access(GRANT,F_OK));
+    if (r->granted)
+        pace=!access("thumbpoint-zone-precise",F_OK) ? .25 :
+             !access("thumbpoint-zone-hyper",F_OK) ? 3.0 : 1.0;
+    else pace=1.0;
     struct movement m=r->z.fingers ? fingers(&r->z,n,p,width,block,t,dt)
         : advance(&r->z,n,p[0].id,p[0].x,p[0].y,width,block,t,dt);
     if (r->scroll.pointer) {
@@ -145,8 +150,9 @@ static int run(struct reader *r,struct libevdev *pad,struct libevdev_uinput *out
 }
 
 int main(int argc,char **argv) {
-    if (argc!=6) return 1;
+    if (argc!=7) return 1;
     settings_path=argv[5];
+    right_path=argv[6];
     if (!getenv("XDG_RUNTIME_DIR") || chdir(getenv("XDG_RUNTIME_DIR"))) return 1;
     int fd=open(argv[1],O_RDONLY|O_NONBLOCK|O_CLOEXEC);
     struct libevdev *pad=NULL;

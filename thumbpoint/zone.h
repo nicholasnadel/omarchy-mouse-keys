@@ -15,14 +15,19 @@ struct zone {
 };
 struct movement { int x,y,wheel,wheel_x; double scroll,scroll_x; };
 
-static bool candidate(double x, double y, double width) {
-    return fabs(x-width/2) <= 24 && y >= 0 && y <= 19;
+// Only the initial contact selects ThumbPoint. Keep the physical rim native.
+static bool top_right;
+static double center_x(double width) {
+    return top_right ? fmax(width/2, width-19) : width/2;
 }
 
-static bool strip_start(double x, double y, double width) {
-    // The outer part of the strip still selects relative scrolling at touchdown.
-    return fabs(x-width/2) <= 42 && y >= 0 && y <= 6;
+static bool candidate(double x, double y, double width) {
+    return fabs(x-center_x(width)) <= 14 && y >= 5 && y <= 17;
 }
+
+// Relative to the user's saved settings. The keyboard hook can change this
+// between samples without changing the gesture's origin or detection thresholds.
+static double pace=1.0;
 
 // Like a spring-loaded wheel. Make the first step discrete, then repeat
 // while held. A small neutral band keeps a resting finger quiet.
@@ -38,7 +43,7 @@ static int strip_wheel(struct zone *z, double dy, double dt) {
         z->scroll_direction=direction;
         return direction;
     }
-    double rate=tuning.scroll*fmin(13,1.8+1.9*(offset-.8));
+    double rate=pace*tuning.scroll*fmin(13,1.8+1.9*(offset-.8));
     z->ry+=rate*fmin(dt,.024);
     if (z->ry<1) return 0;
     z->ry-=1;
@@ -67,9 +72,8 @@ static struct movement advance(struct zone *z, int count, int id, double x, doub
     }
     if (z->mode==IDLE) {
         enum mode start=candidate(x,y,width)?DECIDING:IGNORE;
-        bool center=z->strip_enabled && fabs(x-width/2)<=12 && y<=23;
+        bool center=start==DECIDING && z->strip_enabled && fabs(x-center_x(width))<=9;
         if (center) start=y<=7.5 ? STRIP : DECIDING;
-        else if (z->strip_enabled && strip_start(x,y,width)) start=STRIP;
         *z=(struct zone){ .mode=start, .id=id, .strip_enabled=z->strip_enabled, .center=center,
             .x0=x,.y0=y,.x=x,.y=y,.sx=x,.sy=y,.start=t,.moved=t };
         return out;
@@ -106,12 +110,12 @@ static struct movement advance(struct zone *z, int count, int id, double x, doub
     if (z->mode==STRIP) {
         out.wheel=strip_wheel(z,dy,dt);
         if (z->scroll_direction)
-            out.scroll=-z->scroll_direction*tuning.scroll*fmin(320,75+30*fabs(dy))*fmin(dt,.024);
+            out.scroll=-z->scroll_direction*pace*tuning.scroll*fmin(320,75+30*fabs(dy))*fmin(dt,.024);
         return out;
     }
     if (r<=1.1) { z->rx=z->ry=0; return out; }
     double a=fmin(1,(r-1.1)/6);
-    double distance=tuning.pointer*1000*a*(.065+.935*a*a)*fmin(dt,.016);
+    double distance=pace*tuning.pointer*1000*a*(.065+.935*a*a)*fmin(dt,.016);
     out.x=take(&z->rx, distance*dx/r);
     out.y=take(&z->ry, distance*dy/r);
     return out;
@@ -120,7 +124,7 @@ static struct movement advance(struct zone *z, int count, int id, double x, doub
 struct touch { int id; double x, y; };
 
 static bool in_zone(struct touch p, double width) {
-    return candidate(p.x,p.y,width) || (fabs(p.x-width/2)<=12 && p.y>=0 && p.y<=23);
+    return candidate(p.x,p.y,width);
 }
 
 // Scroll using the displacement of the pair's midpoint. A small tilt during
@@ -141,7 +145,8 @@ static inline struct movement fingers(struct zone *z, int n, const struct touch 
         return out;
     }
     bool first=z->mode==IDLE;
-    if (first && !in_zone(p[0],width) && !(n==2 && in_zone(p[1],width))) {
+    if (first && ((!in_zone(p[0],width) && !(n==2 && in_zone(p[1],width))) ||
+                  (n==2 && (p[0].y<5 || p[1].y<5)))) {
         z->mode=IGNORE;
         return out;
     }
@@ -180,8 +185,8 @@ static inline struct movement fingers(struct zone *z, int n, const struct touch 
     }
     double dx=x-z->x0,dy=y-z->y0;
     double vx=page_speed(dx,dy),vy=page_speed(dy,dx);
-    out.scroll=tuning.scroll*vy*fmin(dt,.024);
-    out.scroll_x=tuning.scroll*vx*fmin(dt,.024);
+    out.scroll=pace*tuning.scroll*vy*fmin(dt,.024);
+    out.scroll_x=pace*tuning.scroll*vx*fmin(dt,.024);
     // Conventional wheel fallback when the compositor has no virtual pointer.
     if (!vx) z->rx=0;
     if (!vy) z->ry=0;

@@ -51,3 +51,13 @@ class TrackpadTests(TestCase):
             with self.assertRaises(ValueError):
                 control.select_mode(runtime, "../bad")
             self.assertEqual(control.get_mode(runtime), "two-finger")
+
+    def test_position(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(
+                control, "RIGHT", Path(tmp) / "state/top-right"):
+            control.select_position("right")
+            self.assertTrue(control.RIGHT.exists())
+            with self.assertRaises(ValueError):
+                control.select_position("../bad")
+            control.select_position("center")
+            self.assertFalse(control.RIGHT.exists())

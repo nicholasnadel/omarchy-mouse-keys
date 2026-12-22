@@ -17,14 +17,16 @@ the [standalone circular scrolling option on main](https://github.com/nicholasna
 The helper starts off and works independently of Kanata. Installing the widget
 alone grants no access to your touchpad.
 
-Start about 1 cm below the top center. Nudge a few millimeters and hold.
+Choose **Center** or **Right** under **Start zone**. Start 1 cm below the top
+edge, either directly under the spacebar or about 2 cm in from the right
+side. Nudge a few millimeters and hold.
 A larger nudge moves faster. Return to your starting point or lift to stop.
 Touches starting outside the activation area retain normal trackpad behavior.
 
 | Mode | Gesture |
 | --- | --- |
 | **Two fingers** (default) | One finger points. Add a second, then nudge the pair to scroll the page. Lift either finger to recenter and resume pointing. |
-| **Strip** | Nudge up or down from the very top edge to scroll. A vertical nudge in the center also scrolls. Start slightly to the side and below the edge to point. |
+| **Strip** | Nudge up or down in the middle of the spot to scroll. Start 1 cm below the top and nudge sideways to point. |
 | **Classic** | One finger points. Two fingers use the normal trackpad gesture. |
 
 **Circular scrolling** works in all three modes. Begin a small circle right
@@ -34,9 +36,17 @@ pointer speed, scroll speed and circle speed independently. Changes take
 effect on the next touch. Reset restores the speeds and enables circles
 without changing your mode.
 
-The main activation area measures 48 × 19 mm at the top center. Two fingers
-and Strip extend it to 23 mm deep in the middle 24 mm. Strip also covers
-the top 6 mm across the middle 84 mm. Within the activation area ThumbPoint
+**Precise and Hyper** apply to continuous pointing, page scrolling and
+circles. Hold either Shift for ¼ speed or either Alt for 3× speed. Shift wins
+if both are down. To avoid an app shortcut such as Shift plus wheel for
+horizontal scrolling, touch down and briefly tap the modifier (under 160 ms)
+before nudging. Tap again to reset or lift all fingers. Held keys still reach
+your apps. The helper uses the Hyprland event hook and needs no keyboard
+device access.
+
+The activation spot measures 28 × 12 mm and starts 5 mm below the top.
+Right leaves another 5 mm clear at the side. Swipes that start elsewhere
+stay native even when crossing the spot. Within the activation area ThumbPoint
 temporarily suppresses pointer motion and, in Two fingers mode, native
 scrolling. Libinput handles taps. The scroll helper uses the
 [Wayland virtual pointer protocol](https://github.com/swaywm/wlr-protocols/blob/master/unstable/wlr-virtual-pointer-unstable-v1.xml)
@@ -63,10 +73,11 @@ leaves that permission in place. Never grant access to the entire input group.
 
 The helper reads touch events locally without grabbing the device or saving
 touch history. It uses a transient user service, a virtual mouse and temporary
-Hyprland device overrides. A key event cancels a gesture without inspecting
-the key. Start again after signing in. Mode selection lasts for the session. Speeds and the circle switch persist in
-`~/.local/state/thumbpoint/settings`. Tested on an ELAN 04F3:3315 touchpad.
-Device names, edge behavior and palm detection can vary.
+Hyprland device overrides. Other keys cancel the gesture. No keystrokes are recorded.
+Start again after signing in. Mode selection lasts for the session. Speeds,
+the circle switch and the start zone persist in `~/.local/state/thumbpoint/`.
+Tested on an ELAN 04F3:3315 touchpad. Device names, edge behavior and palm
+detection can vary.
 
 Use `~/.local/bin/thumbpoint-zone off` before replacing the helper with
 `--update` or removing it. The installer owns `~/.local/bin/thumbpoint-zone`

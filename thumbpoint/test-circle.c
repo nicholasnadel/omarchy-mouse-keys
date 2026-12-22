@@ -18,7 +18,13 @@ static int circle(double radius,int direction,double period,int steps) {
 }
 int main(void) {
     for(int dir=-1;dir<=1;dir+=2) {
-        assert(circle(3,dir,.6,8)>=12);
+        pace=.25;
+        int slow=circle(3,dir,.6,8);
+        pace=3;
+        int fast=circle(3,dir,.6,8);
+        pace=1;
+        int normal=circle(3,dir,.6,8);
+        assert(slow<normal && normal>=12 && fast>normal);
         assert(circle(5,dir,.9,4)<circle(5,dir,.9,16));
         assert(circle(7,dir,1.2,8)>=12);
     }

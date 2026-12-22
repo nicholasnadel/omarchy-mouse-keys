@@ -12,6 +12,7 @@ import time
 
 ROOT = Path.home() / ".local/lib/thumbpoint/zone"
 SETTINGS = Path.home() / ".local/state/thumbpoint/settings"
+RIGHT = SETTINGS.with_name("top-right")
 UNIT = "thumbpoint-zone.service"
 BY_PATH = Path("/dev/input/by-path")
 DEFAULTS = (1, 8, 100, 100)
@@ -38,6 +39,16 @@ def select_mode(runtime, mode):
             path.touch(mode=0o600)
         else:
             path.unlink(missing_ok=True)
+
+
+def select_position(position):
+    if position == "right":
+        RIGHT.parent.mkdir(mode=0o700, parents=True, exist_ok=True)
+        RIGHT.touch(mode=0o600)
+    elif position == "center":
+        RIGHT.unlink(missing_ok=True)
+    else:
+        raise ValueError("Unknown position")
 
 
 def require_session():
@@ -125,7 +136,7 @@ def start():
                     shlex.quote(str(Path.home() / ".local/bin/thumbpoint-zone")) + " cleanup",
                     "--setenv=HYPRLAND_INSTANCE_SIGNATURE=" + os.environ["HYPRLAND_INSTANCE_SIGNATURE"],
                     str(ROOT / "reader"), pad["path"], pad["vendor"], pad["product"],
-                    pad["name"], str(SETTINGS)], check=True)
+                    pad["name"], str(SETTINGS), str(RIGHT)], check=True)
     time.sleep(.35)
     if not active():
         raise ValueError("Reader did not start. Check the user journal.")
@@ -137,7 +148,7 @@ def main(args):
     runtime = Path(os.environ["XDG_RUNTIME_DIR"])
     if cmd == "cleanup":
         subprocess.run(["hyprctl", "eval", "if thumbpoint_zone then thumbpoint_zone.close() end"])
-        for name in ("grant", "beat"):
+        for name in ("grant", "beat", "precise", "hyper"):
             (runtime / ("thumbpoint-zone-" + name)).unlink(missing_ok=True)
     elif cmd == "access":
         pad = selected()
@@ -148,6 +159,8 @@ def main(args):
     elif cmd == "off":
         if active():
             subprocess.run(["systemctl", "--user", "stop", UNIT], check=True)
+    elif cmd == "position" and len(args) == 2:
+        select_position(args[1])
     elif cmd == "mode" and len(args) == 2:
         select_mode(runtime, args[1])
     elif cmd in MODES or cmd == "on":
@@ -156,7 +169,8 @@ def main(args):
     elif cmd == "settings":
         save(args[1:])
     elif cmd in ("status", "panel"):
-        print(json.dumps(dict(active=active(), mode=get_mode(runtime), settings=settings())))
+        print(json.dumps(dict(active=active(), mode=get_mode(runtime), settings=settings(),
+                              position="right" if RIGHT.exists() else "center")))
     else:
         raise ValueError("Unknown command")
 

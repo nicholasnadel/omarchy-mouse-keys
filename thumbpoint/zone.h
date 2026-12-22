@@ -4,7 +4,7 @@
 #include <stdbool.h>
 #include "settings.h"
 
-enum mode { IDLE, DECIDING, POINT, DIAL, STRIP, PAGE, IGNORE };
+enum mode { IDLE, WAIT_PAIR, DECIDING, POINT, DIAL, STRIP, PAGE, IGNORE };
 struct zone {
     enum mode mode;
     int id, second_id, scroll_direction;
@@ -123,8 +123,13 @@ static struct movement advance(struct zone *z, int count, int id, double x, doub
 
 struct touch { int id; double x, y; };
 
-static bool in_zone(struct touch p, double width) {
-    return candidate(p.x,p.y,width);
+// A pair can straddle the small pointing spot. Accept either landing
+// order, including a start on the rim where a downward nudge begins.
+static bool pair_start(const struct touch p[2], double width) {
+    double center=center_x(width);
+    return p[0].y<=19 && p[1].y<=19 &&
+        fmin(fabs(p[0].x-center),fabs(p[1].x-center))<=24 &&
+        fabs(p[0].x-p[1].x)<=50;
 }
 
 // Scroll using the displacement of the pair's midpoint. A small tilt during
@@ -145,8 +150,24 @@ static inline struct movement fingers(struct zone *z, int n, const struct touch 
         return out;
     }
     bool first=z->mode==IDLE;
-    if (first && ((!in_zone(p[0],width) && !(n==2 && in_zone(p[1],width))) ||
-                  (n==2 && (p[0].y<5 || p[1].y<5)))) {
+    if (first && n==1 && !candidate(p[0].x,p[0].y,width)) {
+        // Don't request a Hyprland override while waiting. One finger stays
+        // native and a swipe from elsewhere cannot become a gesture.
+        *z=(struct zone){.mode=p[0].y<=19 ? WAIT_PAIR : IGNORE,.fingers=true,
+                         .id=p[0].id,.x0=p[0].x,.y0=p[0].y,.start=t};
+        return out;
+    }
+    if (z->mode==WAIT_PAIR) {
+        int i=p[0].id==z->id ? 0 : 1;
+        if (t-z->start>.12 || i>=n || p[i].id!=z->id ||
+            hypot(p[i].x-z->x0,p[i].y-z->y0)>2.5) {
+            z->mode=IGNORE;
+            return out;
+        }
+        if (n==1) return out;
+        first=true;
+    }
+    if (first && n==2 && !pair_start(p,width)) {
         z->mode=IGNORE;
         return out;
     }
@@ -178,8 +199,8 @@ static inline struct movement fingers(struct zone *z, int n, const struct touch 
                          .x0=x,.y0=y,.start=t};
         return out;
     }
-    if ((p[0].id!=z->second_id && p[1].id!=z->second_id) ||
-        hypot(x-z->x0,y-z->y0)>24) {
+    // page_speed already caps the rate. A long stroke can still be held.
+    if (p[0].id!=z->second_id && p[1].id!=z->second_id) {
         z->mode=IGNORE;
         return out;
     }

@@ -25,7 +25,7 @@ Touches starting outside the activation area retain normal trackpad behavior.
 
 | Mode | Gesture |
 | --- | --- |
-| **Two fingers** (default) | One finger points. Add a second, then nudge the pair to scroll the page. Lift either finger to recenter and resume pointing. |
+| **Two fingers** (default) | One finger points. Add a second or land both together, then nudge the pair to scroll the page. Lift either finger to recenter and resume pointing. |
 | **Strip** | Nudge up or down in the middle of the spot to scroll. Start 1 cm below the top and nudge sideways to point. |
 | **Classic** | One finger points. Two fingers use the normal trackpad gesture. |
 
@@ -44,9 +44,17 @@ before nudging. Tap again to reset or lift all fingers. Held keys still reach
 your apps. The helper uses the Hyprland event hook and needs no keyboard
 device access.
 
-The activation spot measures 28 × 12 mm and starts 5 mm below the top.
-Right leaves another 5 mm clear at the side. Swipes that start elsewhere
-stay native even when crossing the spot. Within the activation area ThumbPoint
+The one-finger spot measures 28 × 12 mm and starts 5 mm below the top.
+Right leaves another 5 mm clear at the side. One-finger swipes starting
+outside the spot stay native even when crossing it.
+
+In Two fingers mode you can start a downward scroll right on the top rim.
+Land both fingers within 120 ms of each other in the top 19 mm, with at
+least one finger within 24 mm of the selected center. Nudge down and hold.
+Speed levels off after about 7 mm so longer strokes keep scrolling at the
+same rate. Lift both fingers to stop.
+
+Within the activation area ThumbPoint
 temporarily suppresses pointer motion and, in Two fingers mode, native
 scrolling. Libinput handles taps. The scroll helper uses the
 [Wayland virtual pointer protocol](https://github.com/swaywm/wlr-protocols/blob/master/unstable/wlr-virtual-pointer-unstable-v1.xml)

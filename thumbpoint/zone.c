@@ -105,7 +105,7 @@ static int sample(struct reader *r,struct libevdev *pad,struct libevdev_uinput *
         if (scroll_frame(&r->scroll,m.scroll,m.scroll_x)) return -1;
         if (m.scroll || m.scroll_x) m.wheel=m.wheel_x=0;
     }
-    if (r->z.mode==IDLE || r->z.mode==IGNORE) {
+    if (r->z.mode==IDLE || r->z.mode==WAIT_PAIR || r->z.mode==IGNORE) {
         if (r->granted) {
             command("if thumbpoint_zone then thumbpoint_zone.finish() end");
             r->granted=false;

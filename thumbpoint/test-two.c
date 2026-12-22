@@ -83,14 +83,33 @@ int main(void) {
     quiet(move(2,0,0)); quiet(move(3,0,0)); quiet(move(1,0,0)); assert(z.mode==IGNORE); reset();
     struct touch rim={1,62,4},side={2,80,10};
     quiet(feed(1,rim,b,false)); quiet(move(1,0,0)); assert(z.mode==IGNORE); reset();
-    quiet(feed(2,rim,a,false)); assert(z.mode==IGNORE); reset();
+    quiet(feed(2,rim,a,false)); assert(z.mode==PAGE); reset();
+    // One finger on the rim never reserves the pad. Pair recognition is
+    // independent of slot order and tolerates a short landing delay.
+    for (int order=0;order<2;order++) {
+        struct touch l={7,78,1.5},r={9,94,.7};
+        quiet(feed(1,order?l:r,b,false));
+        assert(z.mode==WAIT_PAIR);
+        quiet(feed(2,r,l,false)); assert(z.mode==PAGE);
+        l.y+=5; r.y+=5;
+        assert(feed(2,l,r,false).scroll>0);
+        l.y+=48; r.y+=48;
+        for (int i=0;i<250;++i) {
+            struct movement m=feed(2,l,r,false);
+            assert(m.scroll>0 && !m.x && !m.y && z.mode==PAGE);
+        }
+        reset();
+    }
+    quiet(feed(1,rim,b,false));
+    clock_s+=.2;
+    quiet(feed(2,rim,b,false)); assert(z.mode==IGNORE); reset();
     quiet(feed(1,side,b,false)); quiet(move(2,0,4)); assert(z.mode==IGNORE); reset();
     top_right=true;
-    quiet(move(1,0,0)); assert(z.mode==IGNORE); reset();
+    quiet(move(1,0,0)); assert(z.mode==WAIT_PAIR); reset();
     struct touch right={1,106,10};
     quiet(feed(1,right,b,false)); assert(z.mode==DECIDING); reset();
     right.x=121;
-    quiet(feed(1,right,b,false)); assert(z.mode==IGNORE); reset();
+    quiet(feed(1,right,b,false)); assert(z.mode==WAIT_PAIR); reset();
     top_right=false;
     tuning.circles=false;
     quiet(move(1,0,0));
